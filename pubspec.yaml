@@ -1,0 +1,60 @@
+name: cogniscan
+description: "CogniScan: AI-powered App for early dyslexia and dysgraphia detection"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.10.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Firebase packages
+  firebase_core: ^3.8.1
+  firebase_auth: ^5.3.4
+  cloud_firestore: ^5.6.0
+  firebase_storage: ^12.3.7
+
+  # UI and animations
+  cupertino_icons: ^1.0.8
+  google_fonts: ^6.2.1
+  flutter_animate: ^4.5.2
+  animations: ^2.0.11
+  shimmer: ^3.0.0
+  fl_chart: ^0.69.2
+  percent_indicator: ^4.2.3
+  
+  # Navigation and routing
+  go_router: ^14.6.2
+  
+  # State management
+  provider: ^6.1.2
+  
+  # Image handling
+  image_picker: ^1.1.2
+  cached_network_image: ^3.4.1
+  
+  # Icons
+  flutter_svg: ^2.0.14
+  iconsax: ^0.0.8
+  
+  # Utils
+  intl: any
+  uuid: ^4.5.1
+  shared_preferences: ^2.3.3
+  path_provider: ^2.1.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  
+  assets:
+    - assets/images/
+    - assets/icons/
+    - assets/animations/
