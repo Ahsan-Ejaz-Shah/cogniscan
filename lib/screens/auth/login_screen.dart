@@ -44,13 +44,20 @@ class _LoginScreenState extends State<LoginScreen>
 
   Future<void> _handleLogin() async {
     if (_formKey.currentState?.validate() ?? false) {
+      FocusManager.instance.primaryFocus?.unfocus();
       final authProvider = context.read<AuthProvider>();
       final success = await authProvider.signIn(
-        email: _emailController.text,
+        email: _emailController.text.trim(),
         password: _passwordController.text,
       );
 
-      if (!success && mounted) {
+      if (!mounted) return;
+
+      if (success) {
+        // [SessionRouter] swaps to [MainShell] when [AuthProvider] updates — no [Navigator] here.
+        _emailController.clear();
+        _passwordController.clear();
+      } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(authProvider.error ?? AppStrings.loginFailed),

@@ -3,12 +3,9 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:iconsax/iconsax.dart';
 import '../../core/constants/app_colors.dart';
 import '../../models/user_model.dart';
-import 'student_dashboard.dart';
 import 'parent_dashboard.dart';
 import 'psychiatrist_dashboard.dart';
 import 'admin_dashboard.dart';
-import '../diagnostic/diagnostic_home_screen.dart';
-import '../exercises/exercises_screen.dart';
 import '../progress/progress_screen.dart';
 import '../appointments/appointments_screen.dart';
 import '../profile/profile_screen.dart';
@@ -27,14 +24,8 @@ class _MainShellState extends State<MainShell> {
 
   List<Widget> get _screens {
     switch (widget.user.role) {
+      // Student + parent share one primary (parent) home experience.
       case UserRole.student:
-        return [
-          StudentDashboard(user: widget.user),
-          const DiagnosticHomeScreen(),
-          const ExercisesScreen(),
-          const ProgressScreen(),
-          ProfileScreen(user: widget.user),
-        ];
       case UserRole.parent:
         return [
           ParentDashboard(user: widget.user),
@@ -59,33 +50,6 @@ class _MainShellState extends State<MainShell> {
   List<NavigationDestination> get _destinations {
     switch (widget.user.role) {
       case UserRole.student:
-        return [
-          const NavigationDestination(
-            icon: Icon(Iconsax.home_2),
-            selectedIcon: Icon(Iconsax.home_15),
-            label: 'Home',
-          ),
-          const NavigationDestination(
-            icon: Icon(Iconsax.document_text),
-            selectedIcon: Icon(Iconsax.document_text_1),
-            label: 'Tests',
-          ),
-          const NavigationDestination(
-            icon: Icon(Iconsax.activity),
-            selectedIcon: Icon(Iconsax.activity5),
-            label: 'Exercises',
-          ),
-          const NavigationDestination(
-            icon: Icon(Iconsax.chart_2),
-            selectedIcon: Icon(Iconsax.chart_21),
-            label: 'Progress',
-          ),
-          const NavigationDestination(
-            icon: Icon(Iconsax.user),
-            selectedIcon: Icon(Iconsax.user5),
-            label: 'Profile',
-          ),
-        ];
       case UserRole.parent:
         return [
           const NavigationDestination(
@@ -156,7 +120,8 @@ class _MainShellState extends State<MainShell> {
         decoration: BoxDecoration(
           boxShadow: [
             BoxShadow(
-              color: (isDark ? Colors.black : AppColors.textPrimary).withOpacity(0.1),
+              color: (isDark ? Colors.black : AppColors.textPrimary)
+                  .withOpacity(0.1),
               blurRadius: 20,
               offset: const Offset(0, -5),
             ),
@@ -164,7 +129,8 @@ class _MainShellState extends State<MainShell> {
         ),
         child: NavigationBar(
           selectedIndex: _currentIndex,
-          onDestinationSelected: (index) => setState(() => _currentIndex = index),
+          onDestinationSelected: (index) =>
+              setState(() => _currentIndex = index),
           destinations: _destinations,
           height: 70,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
@@ -173,5 +139,3 @@ class _MainShellState extends State<MainShell> {
     );
   }
 }
-
-

@@ -12,7 +12,7 @@ class UserModel {
   final DateTime createdAt;
   final DateTime? lastLoginAt;
   final bool isActive;
-  final bool isApproved; // For psychiatrists requiring admin approval
+  final bool isApproved; // Optional; e.g. legacy admin flows
   final String? linkedParentId; // For students linked to parents
   final List<String>? linkedChildrenIds; // For parents with linked children
   final Map<String, dynamic>? additionalInfo;
@@ -42,7 +42,7 @@ class UserModel {
       phoneNumber: data['phoneNumber'],
       role: UserRole.values.firstWhere(
         (e) => e.name == data['role'],
-        orElse: () => UserRole.student,
+        orElse: () => UserRole.parent,
       ),
       profileImageUrl: data['profileImageUrl'],
       createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
@@ -106,10 +106,14 @@ class UserModel {
     );
   }
 
+  /// Parent-facing app: legacy [UserRole.student] accounts use the same experience.
+  bool get isParentAppUser =>
+      role == UserRole.parent || role == UserRole.student;
+
   String get roleDisplayName {
     switch (role) {
       case UserRole.student:
-        return 'Student';
+        return 'Parent';
       case UserRole.parent:
         return 'Parent';
       case UserRole.psychiatrist:

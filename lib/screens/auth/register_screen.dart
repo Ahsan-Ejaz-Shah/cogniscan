@@ -23,8 +23,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
-  
-  UserRole _selectedRole = UserRole.student;
+
+  UserRole _selectedRole = UserRole.parent;
   bool _agreeToTerms = false;
   int _currentStep = 0;
 
@@ -38,6 +38,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
+  void _clearRegistrationForm() {
+    _nameController.clear();
+    _emailController.clear();
+    _phoneController.clear();
+    _passwordController.clear();
+    _confirmPasswordController.clear();
+    _agreeToTerms = false;
+    _currentStep = 0;
+    _formKey.currentState?.reset();
+  }
+
   Future<void> _handleRegister() async {
     if (!_agreeToTerms) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -45,7 +56,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
           content: const Text('Please agree to the Terms & Conditions'),
           backgroundColor: AppColors.error,
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
       );
       return;
@@ -58,14 +71,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
         password: _passwordController.text,
         fullName: _nameController.text,
         role: _selectedRole,
-        phoneNumber: _phoneController.text.isNotEmpty ? _phoneController.text : null,
+        phoneNumber: _phoneController.text.isNotEmpty
+            ? _phoneController.text
+            : null,
       );
 
       if (success && mounted) {
-        // Wait a moment for auth state to fully update
-        await Future.delayed(const Duration(milliseconds: 100));
-        if (!mounted) return;
-
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -75,17 +86,36 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
             backgroundColor: AppColors.success,
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
           ),
         );
-        // Root [MaterialApp] switches to [EmailVerificationScreen] until verified.
+
+        await Future.delayed(const Duration(milliseconds: 450));
+        if (!mounted) return;
+
+        _clearRegistrationForm();
+        setState(() {});
+
+        // Close Register (and any overlays) but never pop the [MaterialApp] home — a raw `while (canPop) pop`
+        // can empty the navigator and crash with `_history.isNotEmpty`.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!context.mounted) return;
+          final nav = Navigator.of(context);
+          if (nav.canPop()) {
+            nav.popUntil((route) => route.isFirst);
+          }
+        });
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(authProvider.error ?? AppStrings.registrationFailed),
             backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
           ),
         );
       }
@@ -110,7 +140,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
             children: [
               // App Bar
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 child: Row(
                   children: [
                     IconButton(
@@ -118,12 +151,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       icon: Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: isDark ? AppColors.darkSurface : AppColors.surface,
+                          color: isDark
+                              ? AppColors.darkSurface
+                              : AppColors.surface,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
                           Iconsax.arrow_left,
-                          color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary,
+                          color: isDark
+                              ? AppColors.darkTextPrimary
+                              : AppColors.textPrimary,
                         ),
                       ),
                     ),
@@ -131,7 +168,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     Text(
                       'Step ${_currentStep + 1} of 2',
                       style: TextStyle(
-                        color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.textSecondary,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -159,7 +198,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         decoration: BoxDecoration(
                           color: _currentStep >= 1
                               ? AppColors.primary
-                              : (isDark ? AppColors.darkSurfaceVariant : AppColors.surfaceVariant),
+                              : (isDark
+                                    ? AppColors.darkSurfaceVariant
+                                    : AppColors.surfaceVariant),
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -198,18 +239,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
       children: [
         Text(
           AppStrings.selectRole,
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
         ).animate().fadeIn().slideX(begin: -0.1, end: 0),
         const SizedBox(height: 8),
         Text(
           'Choose how you want to use CogniScan',
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
-              ),
+            color: isDark
+                ? AppColors.darkTextSecondary
+                : AppColors.textSecondary,
+          ),
         ).animate().fadeIn(delay: 100.ms).slideX(begin: -0.1, end: 0),
         const SizedBox(height: 32),
+        /* Merged: primary app user is Parent; Student signup disabled.
         _RoleCard(
           role: UserRole.student,
           title: AppStrings.student,
@@ -221,6 +265,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           delay: 200,
         ),
         const SizedBox(height: 16),
+        */
         _RoleCard(
           role: UserRole.parent,
           title: AppStrings.parent,
@@ -256,7 +301,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
             Text(
               AppStrings.alreadyHaveAccount,
               style: TextStyle(
-                color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.textSecondary,
               ),
             ),
             GestureDetector(
@@ -283,16 +330,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
       children: [
         Text(
           'Create Account',
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
         ).animate().fadeIn().slideX(begin: -0.1, end: 0),
         const SizedBox(height: 8),
         Text(
           'Fill in your details to get started',
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
-              ),
+            color: isDark
+                ? AppColors.darkTextSecondary
+                : AppColors.textSecondary,
+          ),
         ).animate().fadeIn(delay: 100.ms).slideX(begin: -0.1, end: 0),
         const SizedBox(height: 32),
         CustomTextField(
@@ -380,7 +429,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 decoration: BoxDecoration(
                   color: _agreeToTerms ? AppColors.primary : Colors.transparent,
                   border: Border.all(
-                    color: _agreeToTerms ? AppColors.primary : AppColors.textTertiary,
+                    color: _agreeToTerms
+                        ? AppColors.primary
+                        : AppColors.textTertiary,
                     width: 2,
                   ),
                   borderRadius: BorderRadius.circular(6),
@@ -398,7 +449,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   TextSpan(
                     text: 'I agree to the ',
                     style: TextStyle(
-                      color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+                      color: isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.textSecondary,
                     ),
                     children: [
                       TextSpan(
@@ -469,98 +522,105 @@ class _RoleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    
+
     return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          gradient: isSelected ? gradient : null,
-          color: isSelected
-              ? null
-              : (isDark ? AppColors.darkSurface : AppColors.surface),
-          borderRadius: BorderRadius.circular(20),
-          border: isSelected
-              ? null
-              : Border.all(
-                  color: isDark ? AppColors.darkSurfaceVariant : AppColors.surfaceVariant,
-                  width: 2,
-                ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: gradient.colors.first.withOpacity(0.3),
-                    blurRadius: 20,
-                    offset: const Offset(0, 10),
-                  ),
-                ]
-              : null,
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? Colors.white.withOpacity(0.2)
-                    : gradient.colors.first.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(
-                icon,
-                size: 28,
-                color: isSelected ? Colors.white : gradient.colors.first,
-              ),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: isSelected ? gradient : null,
+              color: isSelected
+                  ? null
+                  : (isDark ? AppColors.darkSurface : AppColors.surface),
+              borderRadius: BorderRadius.circular(20),
+              border: isSelected
+                  ? null
+                  : Border.all(
+                      color: isDark
+                          ? AppColors.darkSurfaceVariant
+                          : AppColors.surfaceVariant,
+                      width: 2,
+                    ),
+              boxShadow: isSelected
+                  ? [
+                      BoxShadow(
+                        color: gradient.colors.first.withOpacity(0.3),
+                        blurRadius: 20,
+                        offset: const Offset(0, 10),
+                      ),
+                    ]
+                  : null,
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: isSelected
-                          ? Colors.white
-                          : (isDark ? AppColors.darkTextPrimary : AppColors.textPrimary),
+            child: Row(
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? Colors.white.withOpacity(0.2)
+                        : gradient.colors.first.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 28,
+                    color: isSelected ? Colors.white : gradient.colors.first,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: isSelected
+                              ? Colors.white
+                              : (isDark
+                                    ? AppColors.darkTextPrimary
+                                    : AppColors.textPrimary),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        description,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: isSelected
+                              ? Colors.white.withOpacity(0.8)
+                              : (isDark
+                                    ? AppColors.darkTextSecondary
+                                    : AppColors.textSecondary),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (isSelected)
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.check,
+                      size: 18,
+                      color: gradient.colors.first,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    description,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: isSelected
-                          ? Colors.white.withOpacity(0.8)
-                          : (isDark ? AppColors.darkTextSecondary : AppColors.textSecondary),
-                    ),
-                  ),
-                ],
-              ),
+              ],
             ),
-            if (isSelected)
-              Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.check,
-                  size: 18,
-                  color: gradient.colors.first,
-                ),
-              ),
-          ],
-        ),
-      ),
-    ).animate(delay: Duration(milliseconds: delay)).fadeIn().slideX(begin: 0.1, end: 0);
+          ),
+        )
+        .animate(delay: Duration(milliseconds: delay))
+        .fadeIn()
+        .slideX(begin: 0.1, end: 0);
   }
 }
-
-

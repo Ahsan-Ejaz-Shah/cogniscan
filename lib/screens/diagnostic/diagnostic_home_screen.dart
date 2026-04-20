@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/widgets/animated_card.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/test_result_firestore_service.dart';
 import 'take_test_screen.dart';
 import 'test_result_screen.dart';
 
@@ -262,6 +263,54 @@ class DiagnosticHomeScreen extends StatelessWidget {
                                       ),
                                     );
                                   },
+                                  onDelete: () async {
+                                    final confirmed = await showDialog<bool>(
+                                      context: context,
+                                      builder: (ctx) => AlertDialog(
+                                        title: const Text('Delete this result?'),
+                                        content: const Text(
+                                          'It will be removed from your saved tests.',
+                                        ),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () => Navigator.pop(ctx, false),
+                                            child: const Text('Cancel'),
+                                          ),
+                                          TextButton(
+                                            onPressed: () => Navigator.pop(ctx, true),
+                                            child: Text(
+                                              'Delete',
+                                              style: TextStyle(
+                                                color: AppColors.error,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                    if (confirmed != true || !context.mounted) return;
+                                    try {
+                                      await TestResultFirestoreService.deleteForUser(
+                                        uid: user.uid,
+                                        docId: doc.id,
+                                      );
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(
+                                            content: Text('Result deleted'),
+                                            behavior: SnackBarBehavior.floating,
+                                          ),
+                                        );
+                                      }
+                                    } catch (e) {
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(content: Text('Could not delete: $e')),
+                                        );
+                                      }
+                                    }
+                                  },
                                 );
                               }),
                               const SizedBox(height: 100),
@@ -463,6 +512,7 @@ class _ResultCard extends StatelessWidget {
   final double score;
   final int delay;
   final VoidCallback? onTap;
+  final Future<void> Function()? onDelete;
 
   const _ResultCard({
     required this.testName,
@@ -472,6 +522,7 @@ class _ResultCard extends StatelessWidget {
     required this.score,
     required this.delay,
     this.onTap,
+    this.onDelete,
   });
 
   @override
@@ -528,6 +579,12 @@ class _ResultCard extends StatelessWidget {
                 ],
               ),
             ),
+            if (onDelete != null)
+              IconButton(
+                tooltip: 'Delete',
+                onPressed: () => onDelete!(),
+                icon: Icon(Iconsax.trash, color: AppColors.error, size: 22),
+              ),
             Container(
               padding: const EdgeInsets.symmetric(
                 horizontal: 12,

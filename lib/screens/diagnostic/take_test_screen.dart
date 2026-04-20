@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'dart:io';
 import '../../core/constants/app_colors.dart';
+import '../../core/user_logger.dart';
 import '../../core/widgets/custom_button.dart';
 import '../../core/widgets/animated_card.dart';
+import '../../services/prediction_api_service.dart';
+import '../../services/test_result_firestore_service.dart';
 import 'test_result_screen.dart';
 
 class TakeTestScreen extends StatefulWidget {
@@ -49,6 +53,7 @@ class _TakeTestScreenState extends State<TakeTestScreen> {
         });
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Error picking image: $e'),
@@ -59,21 +64,64 @@ class _TakeTestScreenState extends State<TakeTestScreen> {
   }
 
   Future<void> _analyzeImage() async {
+    final file = _selectedImage;
+    if (file == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please select an image first')),
+      );
+      return;
+    }
+
     setState(() => _isAnalyzing = true);
-    
-    // Simulate AI analysis
-    await Future.delayed(const Duration(seconds: 3));
-    
-    if (mounted) {
+
+    try {
+      final result = await PredictionApiService.predictFromFile(file);
+      UserLogger.modelResponse('take_test_flow', result.toLogMap());
+
+      if (!mounted) return;
+
+      String? savedResultId;
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid != null) {
+        try {
+          savedResultId = await TestResultFirestoreService.saveForUser(
+            uid: uid,
+            testType: widget.testType,
+            score: result.confidence.clamp(0.0, 1.0),
+            apiPrediction: result.prediction,
+            processingTime: result.processingTime,
+            api: result.api,
+          );
+        } catch (e, st) {
+          UserLogger.modelError('test_result_firestore_save', e, st);
+        }
+      }
+
+      if (!mounted) return;
+      final Widget next = savedResultId != null
+          ? TestResultScreen(resultId: savedResultId)
+          : TestResultScreen(
+              testType: widget.testType,
+              score: result.confidence.clamp(0.0, 1.0),
+              apiPrediction: result.prediction,
+              processingTimeSeconds: result.processingTime,
+              apiResponse: result.api,
+            );
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(
-          builder: (_) => TestResultScreen(
-            testType: widget.testType,
-            score: 0.45, // Simulated score
-          ),
-        ),
+        MaterialPageRoute(builder: (_) => next),
       );
+    } catch (e, st) {
+      UserLogger.modelError('take_test_flow', e, st);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Analysis failed: $e'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+        setState(() => _isAnalyzing = false);
+      }
     }
   }
 
@@ -101,12 +149,16 @@ class _TakeTestScreenState extends State<TakeTestScreen> {
                       icon: Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: isDark ? AppColors.darkSurface : AppColors.surface,
+                          color: isDark
+                              ? AppColors.darkSurface
+                              : AppColors.surface,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
                           Iconsax.arrow_left,
-                          color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary,
+                          color: isDark
+                              ? AppColors.darkTextPrimary
+                              : AppColors.textPrimary,
                         ),
                       ),
                     ),
@@ -114,8 +166,8 @@ class _TakeTestScreenState extends State<TakeTestScreen> {
                     Text(
                       _testTitle,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const Spacer(),
                     const SizedBox(width: 48),
@@ -135,7 +187,9 @@ class _TakeTestScreenState extends State<TakeTestScreen> {
                         decoration: BoxDecoration(
                           color: index <= _currentStep
                               ? AppColors.primary
-                              : (isDark ? AppColors.darkSurfaceVariant : AppColors.surfaceVariant),
+                              : (isDark
+                                    ? AppColors.darkSurfaceVariant
+                                    : AppColors.surfaceVariant),
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -176,27 +230,25 @@ class _TakeTestScreenState extends State<TakeTestScreen> {
             color: AppColors.primary.withOpacity(0.1),
             borderRadius: BorderRadius.circular(30),
           ),
-          child: Icon(
-            Iconsax.edit,
-            size: 50,
-            color: AppColors.primary,
-          ),
+          child: Icon(Iconsax.edit, size: 50, color: AppColors.primary),
         ).animate().scale(curve: Curves.elasticOut),
         const SizedBox(height: 32),
         Text(
           'Upload Handwriting Sample',
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
           textAlign: TextAlign.center,
         ).animate().fadeIn(delay: 200.ms),
         const SizedBox(height: 12),
         Text(
           'Take a photo or upload an image of a handwriting sample for AI analysis',
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
-                height: 1.5,
-              ),
+            color: isDark
+                ? AppColors.darkTextSecondary
+                : AppColors.textSecondary,
+            height: 1.5,
+          ),
           textAlign: TextAlign.center,
         ).animate().fadeIn(delay: 300.ms),
         const SizedBox(height: 40),
@@ -213,11 +265,7 @@ class _TakeTestScreenState extends State<TakeTestScreen> {
                   color: AppColors.primary.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: Icon(
-                  Iconsax.camera,
-                  color: AppColors.primary,
-                  size: 28,
-                ),
+                child: Icon(Iconsax.camera, color: AppColors.primary, size: 28),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -245,7 +293,9 @@ class _TakeTestScreenState extends State<TakeTestScreen> {
               ),
               Icon(
                 Iconsax.arrow_right_3,
-                color: isDark ? AppColors.darkTextTertiary : AppColors.textTertiary,
+                color: isDark
+                    ? AppColors.darkTextTertiary
+                    : AppColors.textTertiary,
               ),
             ],
           ),
@@ -263,11 +313,7 @@ class _TakeTestScreenState extends State<TakeTestScreen> {
                   color: AppColors.accent.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: Icon(
-                  Iconsax.gallery,
-                  color: AppColors.accent,
-                  size: 28,
-                ),
+                child: Icon(Iconsax.gallery, color: AppColors.accent, size: 28),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -295,7 +341,9 @@ class _TakeTestScreenState extends State<TakeTestScreen> {
               ),
               Icon(
                 Iconsax.arrow_right_3,
-                color: isDark ? AppColors.darkTextTertiary : AppColors.textTertiary,
+                color: isDark
+                    ? AppColors.darkTextTertiary
+                    : AppColors.textTertiary,
               ),
             ],
           ),
@@ -330,26 +378,25 @@ class _TakeTestScreenState extends State<TakeTestScreen> {
                 'Keep the paper flat',
                 'Include at least 3-4 lines of text',
                 'Avoid shadows on the paper',
-              ].map((tip) => Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Iconsax.tick_circle,
-                          color: AppColors.info,
-                          size: 14,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          tip,
-                          style: TextStyle(
-                            color: AppColors.info,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
-                  )),
+              ].map(
+                (tip) => Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Iconsax.tick_circle,
+                        color: AppColors.info,
+                        size: 14,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        tip,
+                        style: TextStyle(color: AppColors.info, fontSize: 13),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
         ).animate().fadeIn(delay: 600.ms).slideY(begin: 0.1, end: 0),
@@ -364,17 +411,19 @@ class _TakeTestScreenState extends State<TakeTestScreen> {
         const SizedBox(height: 20),
         Text(
           'Review & Analyze',
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
           textAlign: TextAlign.center,
         ).animate().fadeIn(),
         const SizedBox(height: 12),
         Text(
           'Check the image quality before starting analysis',
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
-              ),
+            color: isDark
+                ? AppColors.darkTextSecondary
+                : AppColors.textSecondary,
+          ),
           textAlign: TextAlign.center,
         ).animate().fadeIn(delay: 100.ms),
         const SizedBox(height: 32),
@@ -486,5 +535,3 @@ class _TakeTestScreenState extends State<TakeTestScreen> {
     );
   }
 }
-
-

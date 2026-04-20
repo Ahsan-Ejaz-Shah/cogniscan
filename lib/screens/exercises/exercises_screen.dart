@@ -35,6 +35,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> with SingleTickerProv
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final user = context.watch<AuthProvider>().user;
+    final showBack = Navigator.of(context).canPop();
 
     return Scaffold(
       body: Container(
@@ -46,35 +47,36 @@ class _ExercisesScreenState extends State<ExercisesScreen> with SingleTickerProv
         child: SafeArea(
           child: Column(
             children: [
-              // Header with Back Button
+              // Header (back only when pushed — hidden when not on a stack route)
               Padding(
                 padding: const EdgeInsets.all(24),
                 child: Row(
                   children: [
-                    // Back Button
-                    GestureDetector(
-                      onTap: () => Navigator.pop(context),
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: isDark ? AppColors.darkSurface : AppColors.surface,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.05),
-                              blurRadius: 10,
-                              offset: const Offset(0, 5),
-                            ),
-                          ],
+                    if (showBack) ...[
+                      GestureDetector(
+                        onTap: () => Navigator.pop(context),
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: isDark ? AppColors.darkSurface : AppColors.surface,
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.05),
+                                blurRadius: 10,
+                                offset: const Offset(0, 5),
+                              ),
+                            ],
+                          ),
+                          child: Icon(
+                            Iconsax.arrow_left,
+                            color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary,
+                          ),
                         ),
-                        child: Icon(
-                          Iconsax.arrow_left,
-                          color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary,
-                        ),
-                      ),
-                    ).animate().fadeIn().scale(),
-                    const SizedBox(width: 16),
+                      ).animate().fadeIn().scale(),
+                      const SizedBox(width: 16),
+                    ],
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

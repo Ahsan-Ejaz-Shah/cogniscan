@@ -7,7 +7,7 @@ import '../../core/constants/app_strings.dart';
 import '../../core/widgets/custom_button.dart';
 import '../../providers/auth_provider.dart';
 
-/// Shown while [User.emailVerified] is false. Session stays active; app access is gated in [_AuthWrapper].
+/// Shown while [User.emailVerified] is false. Session stays active; app access is gated in [SessionRouter].
 class EmailVerificationScreen extends StatelessWidget {
   const EmailVerificationScreen({super.key});
 
@@ -51,28 +51,28 @@ class EmailVerificationScreen extends StatelessWidget {
                 Text(
                   AppStrings.verifyYourEmail,
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                    fontWeight: FontWeight.bold,
+                  ),
                   textAlign: TextAlign.center,
                 ).animate().fadeIn(delay: 100.ms).slideY(begin: 0.08, end: 0),
                 const SizedBox(height: 16),
                 Text(
                   AppStrings.verifyEmailInstructions,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: isDark
-                            ? AppColors.darkTextSecondary
-                            : AppColors.textSecondary,
-                        height: 1.5,
-                      ),
+                    color: isDark
+                        ? AppColors.darkTextSecondary
+                        : AppColors.textSecondary,
+                    height: 1.5,
+                  ),
                   textAlign: TextAlign.center,
                 ).animate().fadeIn(delay: 200.ms),
                 const SizedBox(height: 12),
                 Text(
                   email,
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primary,
-                      ),
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primary,
+                  ),
                   textAlign: TextAlign.center,
                 ).animate().fadeIn(delay: 250.ms),
                 const SizedBox(height: 40),
@@ -82,8 +82,8 @@ class EmailVerificationScreen extends StatelessWidget {
                     isLoading: authProvider.isLoading,
                     icon: Iconsax.tick_circle,
                     onPressed: () async {
-                      final verified =
-                          await authProvider.refreshEmailVerificationFromServer();
+                      final verified = await authProvider
+                          .refreshEmailVerificationFromServer();
                       if (!context.mounted) return;
                       if (!verified) {
                         ScaffoldMessenger.of(context).showSnackBar(
@@ -108,8 +108,9 @@ class EmailVerificationScreen extends StatelessWidget {
                   onPressed: auth.isLoading
                       ? null
                       : () async {
-                          final ok =
-                              await context.read<AuthProvider>().resendEmailVerification();
+                          final ok = await context
+                              .read<AuthProvider>()
+                              .resendEmailVerification();
                           if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
@@ -117,10 +118,11 @@ class EmailVerificationScreen extends StatelessWidget {
                                 ok
                                     ? AppStrings.verifyEmailResent
                                     : (context.read<AuthProvider>().error ??
-                                        AppStrings.errorOccurred),
+                                          AppStrings.errorOccurred),
                               ),
-                              backgroundColor:
-                                  ok ? AppColors.success : AppColors.error,
+                              backgroundColor: ok
+                                  ? AppColors.success
+                                  : AppColors.error,
                               behavior: SnackBarBehavior.floating,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),

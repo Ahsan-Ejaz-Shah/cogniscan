@@ -6,7 +6,10 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/widgets/animated_card.dart';
 import '../../core/widgets/custom_button.dart';
+import '../../models/appointment_model.dart';
+import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/firestore_service.dart';
 
 class AppointmentsScreen extends StatefulWidget {
   const AppointmentsScreen({super.key});
@@ -18,6 +21,7 @@ class AppointmentsScreen extends StatefulWidget {
 class _AppointmentsScreenState extends State<AppointmentsScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  final FirestoreService _firestoreService = FirestoreService();
 
   @override
   void initState() {
@@ -35,6 +39,7 @@ class _AppointmentsScreenState extends State<AppointmentsScreen>
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final user = context.watch<AuthProvider>().user;
+    final showBack = Navigator.of(context).canPop();
 
     return Scaffold(
       body: Container(
@@ -46,77 +51,83 @@ class _AppointmentsScreenState extends State<AppointmentsScreen>
         child: SafeArea(
           child: Column(
             children: [
-              // Header with Back Button
+              // Header (back only when pushed — hidden as bottom-nav tab)
               Padding(
                 padding: const EdgeInsets.all(24),
                 child: Row(
                   children: [
-                    // Back Button
-                    GestureDetector(
-                      onTap: () => Navigator.pop(context),
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: isDark ? AppColors.darkSurface : AppColors.surface,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.05),
-                              blurRadius: 10,
-                              offset: const Offset(0, 5),
-                            ),
-                          ],
+                    if (showBack) ...[
+                      GestureDetector(
+                        onTap: () => Navigator.pop(context),
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? AppColors.darkSurface
+                                : AppColors.surface,
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.05),
+                                blurRadius: 10,
+                                offset: const Offset(0, 5),
+                              ),
+                            ],
+                          ),
+                          child: Icon(
+                            Iconsax.arrow_left,
+                            color: isDark
+                                ? AppColors.darkTextPrimary
+                                : AppColors.textPrimary,
+                          ),
                         ),
-                        child: Icon(
-                          Iconsax.arrow_left,
-                          color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary,
-                        ),
-                      ),
-                    ).animate().fadeIn().scale(),
-                    const SizedBox(width: 16),
+                      ).animate().fadeIn().scale(),
+                      const SizedBox(width: 16),
+                    ],
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             'Appointments',
-                            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
+                            style: Theme.of(context).textTheme.headlineSmall
+                                ?.copyWith(fontWeight: FontWeight.bold),
                           ).animate().fadeIn().slideX(begin: -0.1, end: 0),
                           const SizedBox(height: 4),
                           Text(
-                            'Schedule and manage consultations',
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                  color: isDark
-                                      ? AppColors.darkTextSecondary
-                                      : AppColors.textSecondary,
-                                ),
-                          ).animate().fadeIn(delay: 100.ms).slideX(begin: -0.1, end: 0),
+                                'Schedule and manage consultations',
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(
+                                      color: isDark
+                                          ? AppColors.darkTextSecondary
+                                          : AppColors.textSecondary,
+                                    ),
+                              )
+                              .animate()
+                              .fadeIn(delay: 100.ms)
+                              .slideX(begin: -0.1, end: 0),
                         ],
                       ),
                     ),
-                    Container(
-                      decoration: BoxDecoration(
-                        gradient: AppColors.primaryGradient,
-                        borderRadius: BorderRadius.circular(14),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.primary.withOpacity(0.3),
-                            blurRadius: 10,
-                            offset: const Offset(0, 5),
-                          ),
-                        ],
-                      ),
-                      child: IconButton(
-                        onPressed: () => _showBookAppointmentSheet(context),
-                        icon: const Icon(
-                          Iconsax.add,
-                          color: Colors.white,
+                    if (user?.role == UserRole.parent)
+                      Container(
+                        decoration: BoxDecoration(
+                          gradient: AppColors.primaryGradient,
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.primary.withOpacity(0.3),
+                              blurRadius: 10,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
                         ),
-                      ),
-                    ).animate().fadeIn(delay: 200.ms).scale(),
+                        child: IconButton(
+                          onPressed: () => _showBookAppointmentSheet(context),
+                          icon: const Icon(Iconsax.add, color: Colors.white),
+                        ),
+                      ).animate().fadeIn(delay: 200.ms).scale(),
                   ],
                 ),
               ),
@@ -154,8 +165,8 @@ class _AppointmentsScreenState extends State<AppointmentsScreen>
                 child: TabBarView(
                   controller: _tabController,
                   children: [
-                    _buildUpcomingAppointments(user?.uid, isDark),
-                    _buildPastAppointments(user?.uid, isDark),
+                    _buildUpcomingAppointments(user, isDark),
+                    _buildPastAppointments(user, isDark),
                   ],
                 ),
               ),
@@ -166,53 +177,69 @@ class _AppointmentsScreenState extends State<AppointmentsScreen>
     );
   }
 
-  Widget _buildUpcomingAppointments(String? userId, bool isDark) {
+  Widget _buildUpcomingAppointments(UserModel? user, bool isDark) {
+    final userId = user?.uid;
     if (userId == null) {
       return _buildEmptyState(isDark, 'Please log in to view appointments');
     }
 
-    return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('users')
-          .doc(userId)
-          .collection('appointments')
-          .where('date', isGreaterThanOrEqualTo: Timestamp.now())
-          .orderBy('date')
-          .snapshots(),
+    final isPsychiatrist = user!.role == UserRole.psychiatrist;
+
+    return StreamBuilder<List<AppointmentModel>>(
+      stream: _firestoreService.streamAppointmentsForUser(
+        userId: userId,
+        isPsychiatrist: isPsychiatrist,
+      ),
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
         }
 
-        if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-          return _buildEmptyState(isDark, 'No upcoming appointments.\nTap + to book a consultation!');
+        final all = snapshot.data ?? const <AppointmentModel>[];
+        final now = DateTime.now();
+        final upcoming = all.where((a) {
+          if (a.status == AppointmentStatus.cancelled) return false;
+          return !a.scheduledAt.isBefore(now);
+        }).toList()..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
+
+        if (upcoming.isEmpty) {
+          return _buildEmptyState(
+            isDark,
+            'No upcoming appointments.\nTap + to book a consultation!',
+          );
         }
 
         return ListView.builder(
           physics: const BouncingScrollPhysics(),
           padding: const EdgeInsets.symmetric(horizontal: 24),
-          itemCount: snapshot.data!.docs.length + 1,
+          itemCount: upcoming.length + 1,
           itemBuilder: (context, index) {
-            if (index == snapshot.data!.docs.length) {
+            if (index == upcoming.length) {
               return const SizedBox(height: 100);
             }
-            
-            final doc = snapshot.data!.docs[index];
-            final data = doc.data() as Map<String, dynamic>;
-            final date = (data['date'] as Timestamp?)?.toDate();
-            
+
+            final a = upcoming[index];
+            final date = a.scheduledAt;
+            final doctorName = isPsychiatrist
+                ? (a.parentDisplayName ?? 'Parent')
+                : (a.psychiatristDisplayName ?? 'Doctor');
+            final specialty = isPsychiatrist
+                ? 'Consultation'
+                : (a.psychiatristSpecialty ?? 'Specialist');
+
             return _AppointmentCard(
-              appointmentId: doc.id,
-              doctorName: data['doctorName'] ?? 'Doctor',
-              specialty: data['specialty'] ?? 'Specialist',
-              date: date != null ? _formatDate(date) : 'TBD',
-              time: date != null ? _formatTime(date) : 'TBD',
-              status: data['status'] ?? 'Pending',
-              statusColor: _getStatusColor(data['status']),
+              appointmentId: a.id,
+              doctorName: doctorName,
+              specialty: specialty,
+              date: _formatDate(date),
+              time: _formatTime(date),
+              status: a.status.name,
+              statusColor: _getStatusColor(a.status.name),
               delay: 300 + (index * 100),
-              onJoin: () => _joinAppointment(context, doc.id),
-              onReschedule: () => _rescheduleAppointment(context, doc.id),
-              onCancel: () => _cancelAppointment(context, doc.id, userId),
+              onJoin: () => _joinAppointment(context, a.id),
+              onReschedule: () => _rescheduleAppointment(context, a.id),
+              onCancel: () => _cancelAppointment(context, a.id, userId),
             );
           },
         );
@@ -220,48 +247,63 @@ class _AppointmentsScreenState extends State<AppointmentsScreen>
     );
   }
 
-  Widget _buildPastAppointments(String? userId, bool isDark) {
+  Widget _buildPastAppointments(UserModel? user, bool isDark) {
+    final userId = user?.uid;
     if (userId == null) {
       return _buildEmptyState(isDark, 'Please log in to view appointments');
     }
 
-    return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('users')
-          .doc(userId)
-          .collection('appointments')
-          .where('date', isLessThan: Timestamp.now())
-          .orderBy('date', descending: true)
-          .snapshots(),
+    final isPsychiatrist = user!.role == UserRole.psychiatrist;
+
+    return StreamBuilder<List<AppointmentModel>>(
+      stream: _firestoreService.streamAppointmentsForUser(
+        userId: userId,
+        isPsychiatrist: isPsychiatrist,
+      ),
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
         }
 
-        if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+        final all = snapshot.data ?? const <AppointmentModel>[];
+        final now = DateTime.now();
+        final past = all.where((a) {
+          return a.scheduledAt.isBefore(now) ||
+              a.status == AppointmentStatus.cancelled;
+        }).toList()..sort((a, b) => b.scheduledAt.compareTo(a.scheduledAt));
+
+        if (past.isEmpty) {
           return _buildEmptyState(isDark, 'No past appointments yet.');
         }
 
         return ListView.builder(
           physics: const BouncingScrollPhysics(),
           padding: const EdgeInsets.symmetric(horizontal: 24),
-          itemCount: snapshot.data!.docs.length + 1,
+          itemCount: past.length + 1,
           itemBuilder: (context, index) {
-            if (index == snapshot.data!.docs.length) {
+            if (index == past.length) {
               return const SizedBox(height: 100);
             }
-            
-            final doc = snapshot.data!.docs[index];
-            final data = doc.data() as Map<String, dynamic>;
-            final date = (data['date'] as Timestamp?)?.toDate();
-            
+
+            final a = past[index];
+            final date = a.scheduledAt;
+            final doctorName = isPsychiatrist
+                ? (a.parentDisplayName ?? 'Parent')
+                : (a.psychiatristDisplayName ?? 'Doctor');
+            final specialty = isPsychiatrist
+                ? 'Consultation'
+                : (a.psychiatristSpecialty ?? 'Specialist');
+
             return _PastAppointmentCard(
-              doctorName: data['doctorName'] ?? 'Doctor',
-              specialty: data['specialty'] ?? 'Specialist',
-              date: date != null ? _formatDate(date) : 'N/A',
-              notes: data['notes'] ?? 'No notes available.',
+              doctorName: doctorName,
+              specialty: specialty,
+              date: _formatDate(date),
+              notes: a.notes?.isNotEmpty == true
+                  ? a.notes!
+                  : 'No notes available.',
               delay: 300 + (index * 100),
-              onViewDetails: () => _viewAppointmentDetails(context, doc.id),
+              onViewDetails: () => _viewAppointmentDetails(context, a.id),
             );
           },
         );
@@ -295,7 +337,9 @@ class _AppointmentsScreenState extends State<AppointmentsScreen>
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 18,
-                color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary,
+                color: isDark
+                    ? AppColors.darkTextPrimary
+                    : AppColors.textPrimary,
               ),
             ),
             const SizedBox(height: 8),
@@ -304,7 +348,9 @@ class _AppointmentsScreenState extends State<AppointmentsScreen>
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.textSecondary,
               ),
             ),
           ],
@@ -314,7 +360,20 @@ class _AppointmentsScreenState extends State<AppointmentsScreen>
   }
 
   String _formatDate(DateTime date) {
-    final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
     return '${months[date.month - 1]} ${date.day}, ${date.year}';
   }
 
@@ -358,12 +417,18 @@ class _AppointmentsScreenState extends State<AppointmentsScreen>
     );
   }
 
-  Future<void> _cancelAppointment(BuildContext context, String appointmentId, String userId) async {
+  Future<void> _cancelAppointment(
+    BuildContext context,
+    String appointmentId,
+    String userId,
+  ) async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Cancel Appointment'),
-        content: const Text('Are you sure you want to cancel this appointment?'),
+        content: const Text(
+          'Are you sure you want to cancel this appointment?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -380,18 +445,21 @@ class _AppointmentsScreenState extends State<AppointmentsScreen>
     if (confirm == true) {
       try {
         await FirebaseFirestore.instance
-            .collection('users')
-            .doc(userId)
             .collection('appointments')
             .doc(appointmentId)
-            .update({'status': 'Cancelled'});
-        
+            .update({
+              'status': AppointmentStatus.cancelled.name,
+              'updatedAt': FieldValue.serverTimestamp(),
+            });
+
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: const Text('Appointment cancelled'),
               behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
               backgroundColor: AppColors.error,
             ),
           );
@@ -402,7 +470,9 @@ class _AppointmentsScreenState extends State<AppointmentsScreen>
             SnackBar(
               content: Text('Error: $e'),
               behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
               backgroundColor: AppColors.error,
             ),
           );
@@ -550,9 +620,7 @@ class _AppointmentCard extends StatelessWidget {
                         const SizedBox(width: 8),
                         Text(
                           date,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w500,
-                          ),
+                          style: const TextStyle(fontWeight: FontWeight.w500),
                         ),
                       ],
                     ),
@@ -568,17 +636,11 @@ class _AppointmentCard extends StatelessWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(
-                          Iconsax.clock,
-                          size: 18,
-                          color: AppColors.primary,
-                        ),
+                        Icon(Iconsax.clock, size: 18, color: AppColors.primary),
                         const SizedBox(width: 8),
                         Text(
                           time,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w500,
-                          ),
+                          style: const TextStyle(fontWeight: FontWeight.w500),
                         ),
                       ],
                     ),
@@ -591,7 +653,9 @@ class _AppointmentCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: status.toLowerCase() == 'cancelled' ? null : onCancel,
+                    onPressed: status.toLowerCase() == 'cancelled'
+                        ? null
+                        : onCancel,
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.error,
                       side: BorderSide(color: AppColors.error.withOpacity(0.5)),
@@ -603,7 +667,9 @@ class _AppointmentCard extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: status.toLowerCase() == 'cancelled' ? null : onReschedule,
+                    onPressed: status.toLowerCase() == 'cancelled'
+                        ? null
+                        : onReschedule,
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 12),
                     ),
@@ -613,7 +679,9 @@ class _AppointmentCard extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: ElevatedButton(
-                    onPressed: status.toLowerCase() == 'confirmed' ? onJoin : null,
+                    onPressed: status.toLowerCase() == 'confirmed'
+                        ? onJoin
+                        : null,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -715,18 +783,12 @@ class _PastAppointmentCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.primary.withOpacity(0.05),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppColors.primary.withOpacity(0.1),
-                ),
+                border: Border.all(color: AppColors.primary.withOpacity(0.1)),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    Iconsax.note_1,
-                    size: 18,
-                    color: AppColors.primary,
-                  ),
+                  Icon(Iconsax.note_1, size: 18, color: AppColors.primary),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -758,8 +820,10 @@ class _BookAppointmentSheet extends StatefulWidget {
 }
 
 class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
+  final FirestoreService _fs = FirestoreService();
   DateTime _selectedDate = DateTime.now().add(const Duration(days: 1));
   String? _selectedTime;
+  String? _selectedPsychiatristId;
   String? _selectedDoctor;
   String? _selectedSpecialty;
   bool _isLoading = false;
@@ -791,7 +855,9 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
             height: 4,
             margin: const EdgeInsets.only(top: 12),
             decoration: BoxDecoration(
-              color: isDark ? AppColors.darkSurfaceVariant : AppColors.surfaceVariant,
+              color: isDark
+                  ? AppColors.darkSurfaceVariant
+                  : AppColors.surfaceVariant,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -802,9 +868,9 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
               children: [
                 Text(
                   'Book Appointment',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
@@ -823,27 +889,25 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
                   Text(
                     'Select Doctor',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 12),
-                  // Fetch doctors from Firestore
-                  StreamBuilder<QuerySnapshot>(
-                    stream: FirebaseFirestore.instance
-                        .collection('users')
-                        .where('role', isEqualTo: 'psychiatrist')
-                        .where('isApproved', isEqualTo: true)
-                        .snapshots(),
+                  StreamBuilder<List<Map<String, dynamic>>>(
+                    stream: _fs.getAvailablePsychiatrists(),
                     builder: (context, snapshot) {
                       if (snapshot.connectionState == ConnectionState.waiting) {
                         return const Center(child: CircularProgressIndicator());
                       }
 
-                      if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                      final doctors = snapshot.data ?? const [];
+                      if (doctors.isEmpty) {
                         return Container(
                           padding: const EdgeInsets.all(24),
                           decoration: BoxDecoration(
-                            color: isDark ? AppColors.darkSurface : AppColors.surface,
+                            color: isDark
+                                ? AppColors.darkSurface
+                                : AppColors.surface,
                             borderRadius: BorderRadius.circular(16),
                           ),
                           child: Column(
@@ -855,7 +919,7 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
                               ),
                               const SizedBox(height: 12),
                               Text(
-                                'No doctors available',
+                                'No doctors available yet',
                                 style: TextStyle(
                                   color: isDark
                                       ? AppColors.darkTextSecondary
@@ -868,17 +932,19 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
                       }
 
                       return Column(
-                        children: snapshot.data!.docs.map((doc) {
-                          final data = doc.data() as Map<String, dynamic>;
-                          final name = data['fullName'] ?? 'Doctor';
-                          final specialty = data['specialty'] ?? 'Specialist';
-                          final isSelected = _selectedDoctor == name;
-                          
+                        children: doctors.map((d) {
+                          final id = d['id'] as String? ?? '';
+                          final name = d['fullName'] as String? ?? 'Doctor';
+                          final specialty =
+                              d['specialty'] as String? ?? 'Specialist';
+                          final isSelected = _selectedPsychiatristId == id;
+
                           return _DoctorOption(
                             name: name,
                             specialty: specialty,
                             isSelected: isSelected,
                             onTap: () => setState(() {
+                              _selectedPsychiatristId = id;
                               _selectedDoctor = name;
                               _selectedSpecialty = specialty;
                             }),
@@ -891,8 +957,8 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
                   Text(
                     'Select Date',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   GestureDetector(
@@ -900,10 +966,14 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
                     child: Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: isDark ? AppColors.darkSurface : AppColors.surface,
+                        color: isDark
+                            ? AppColors.darkSurface
+                            : AppColors.surface,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: isDark ? AppColors.darkSurfaceVariant : AppColors.surfaceVariant,
+                          color: isDark
+                              ? AppColors.darkSurfaceVariant
+                              : AppColors.surfaceVariant,
                         ),
                       ),
                       child: Row(
@@ -920,7 +990,9 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
                           const Spacer(),
                           Icon(
                             Iconsax.arrow_down_1,
-                            color: isDark ? AppColors.darkTextTertiary : AppColors.textTertiary,
+                            color: isDark
+                                ? AppColors.darkTextTertiary
+                                : AppColors.textTertiary,
                           ),
                         ],
                       ),
@@ -930,8 +1002,8 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
                   Text(
                     'Select Time',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Wrap(
@@ -950,7 +1022,9 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
                           decoration: BoxDecoration(
                             color: isSelected
                                 ? AppColors.primary
-                                : (isDark ? AppColors.darkSurface : AppColors.surface),
+                                : (isDark
+                                      ? AppColors.darkSurface
+                                      : AppColors.surface),
                             borderRadius: BorderRadius.circular(12),
                             border: isSelected
                                 ? null
@@ -966,9 +1040,11 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
                               color: isSelected
                                   ? Colors.white
                                   : (isDark
-                                      ? AppColors.darkTextPrimary
-                                      : AppColors.textPrimary),
-                              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                                        ? AppColors.darkTextPrimary
+                                        : AppColors.textPrimary),
+                              fontWeight: isSelected
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
                             ),
                           ),
                         ),
@@ -978,8 +1054,12 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
                   const SizedBox(height: 32),
                   CustomButton(
                     text: _isLoading ? 'Booking...' : 'Confirm Booking',
-                    onPressed: _selectedDoctor != null && _selectedTime != null && !_isLoading
-                        ? () => _bookAppointment(user?.uid)
+                    onPressed:
+                        _selectedPsychiatristId != null &&
+                            _selectedPsychiatristId!.isNotEmpty &&
+                            _selectedTime != null &&
+                            !_isLoading
+                        ? () => _bookAppointment(user)
                         : null,
                     icon: Iconsax.calendar_tick,
                   ),
@@ -1005,8 +1085,12 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
     }
   }
 
-  Future<void> _bookAppointment(String? userId) async {
-    if (userId == null || _selectedDoctor == null || _selectedTime == null) return;
+  Future<void> _bookAppointment(UserModel? parent) async {
+    final userId = parent?.uid;
+    final pid = _selectedPsychiatristId;
+    if (userId == null || pid == null || pid.isEmpty || _selectedTime == null) {
+      return;
+    }
 
     setState(() => _isLoading = true);
 
@@ -1027,18 +1111,21 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
         minute,
       );
 
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(userId)
-          .collection('appointments')
-          .add({
-        'doctorName': _selectedDoctor,
-        'specialty': _selectedSpecialty ?? 'Specialist',
-        'date': Timestamp.fromDate(appointmentDate),
-        'status': 'Pending',
-        'notes': '',
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+      final appointment = AppointmentModel(
+        id: '',
+        parentId: userId,
+        childId: userId,
+        psychiatristId: pid,
+        scheduledAt: appointmentDate,
+        status: AppointmentStatus.pending,
+        notes: '',
+        createdAt: DateTime.now(),
+        psychiatristDisplayName: _selectedDoctor,
+        psychiatristSpecialty: _selectedSpecialty ?? 'Mental health',
+        parentDisplayName: parent?.fullName,
+      );
+
+      await _fs.createAppointment(appointment);
 
       if (mounted) {
         Navigator.pop(context);
@@ -1105,7 +1192,9 @@ class _DoctorOption extends StatelessWidget {
           border: Border.all(
             color: isSelected
                 ? AppColors.primary
-                : (isDark ? AppColors.darkSurfaceVariant : AppColors.surfaceVariant),
+                : (isDark
+                      ? AppColors.darkSurfaceVariant
+                      : AppColors.surfaceVariant),
             width: isSelected ? 2 : 1,
           ),
         ),
@@ -1155,11 +1244,7 @@ class _DoctorOption extends StatelessWidget {
                   color: AppColors.primary,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
-                  Icons.check,
-                  color: Colors.white,
-                  size: 16,
-                ),
+                child: const Icon(Icons.check, color: Colors.white, size: 16),
               ),
           ],
         ),

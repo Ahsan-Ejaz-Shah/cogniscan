@@ -7,6 +7,10 @@ class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
+  /// Set on each [signInWithEmail] / [registerWithEmail] after [User.reload] (native [currentUser] may lag).
+  bool _lastCredentialEmailVerified = false;
+  bool get lastCredentialEmailVerified => _lastCredentialEmailVerified;
+
   // Get current user
   User? get currentUser => _auth.currentUser;
 
@@ -16,6 +20,25 @@ class AuthService {
   /// Refreshes [User.emailVerified] and other fields from the server.
   Future<void> reloadCurrentUser() async {
     await _auth.currentUser?.reload();
+  }
+
+  /// Used when Firestore profile cannot be read but Firebase session is valid.
+  UserModel minimalProfileFromFirebaseUser(User u) =>
+      _minimalUserFromFirebaseUser(u);
+
+  UserModel _minimalUserFromFirebaseUser(User u) {
+    return UserModel(
+      uid: u.uid,
+      email: (u.email ?? '').trim(),
+      fullName: (u.displayName?.trim().isNotEmpty ?? false)
+          ? u.displayName!.trim()
+          : 'User',
+      role: UserRole.parent,
+      createdAt: DateTime.now(),
+      lastLoginAt: DateTime.now(),
+      isActive: true,
+      isApproved: true,
+    );
   }
 
   // Sign in with email and password
@@ -30,22 +53,53 @@ class AuthService {
       );
 
       if (result.user != null) {
+        // [User.reload] updates this instance in place. On Android, [_auth.currentUser] can stay
+        // null briefly after reload while native auth is already signed in — do not use it here.
+        final user = result.user!;
+        await user.reload();
+        _lastCredentialEmailVerified = user.emailVerified;
+
+        if (!user.emailVerified) {
+          // Keep the Firebase session so [SessionRouter] can show [EmailVerificationScreen].
+          UserModel? profile;
+          for (var attempt = 0; attempt < 3; attempt++) {
+            profile = await getUserData(user.uid);
+            if (profile != null) break;
+            await Future<void>.delayed(const Duration(milliseconds: 100));
+          }
+          if (profile != null) return profile;
+          return _minimalUserFromFirebaseUser(user);
+        }
+
         // Update last login
         try {
-          await _firestore.collection('users').doc(result.user!.uid).update({
+          await _firestore.collection('users').doc(user.uid).update({
             'lastLoginAt': FieldValue.serverTimestamp(),
           });
         } catch (e) {
           debugPrint('Could not update last login: $e');
         }
 
-        // Get user data
-        return await getUserData(result.user!.uid);
+        // Token/rules can lag right after auth; retry briefly before falling back to minimal profile.
+        UserModel? profile;
+        for (var attempt = 0; attempt < 5; attempt++) {
+          profile = await getUserData(user.uid);
+          if (profile != null) break;
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+        if (profile != null) return profile;
+
+        // Firestore missing or permission denied — still keep session for email verification / gate.
+        debugPrint(
+          'signInWithEmail: using minimal profile (Firestore read failed or no doc).',
+        );
+        return _minimalUserFromFirebaseUser(user);
       }
       return null;
     } on FirebaseAuthException catch (e) {
       throw _handleAuthException(e);
     } catch (e) {
+      if (e is String) rethrow;
       debugPrint('Sign in error: $e');
       throw 'Authentication failed. Please check your credentials.';
     }
@@ -66,9 +120,12 @@ class AuthService {
       );
 
       if (result.user != null) {
-        // Create user model
+        final cred = result.user!;
+        await cred.reload();
+
+        // Create user model (psychiatrists start unapproved until admin approves.)
         final userModel = UserModel(
-          uid: result.user!.uid,
+          uid: cred.uid,
           email: email.trim(),
           fullName: fullName.trim(),
           phoneNumber: phoneNumber,
@@ -76,25 +133,27 @@ class AuthService {
           createdAt: DateTime.now(),
           lastLoginAt: DateTime.now(),
           isActive: true,
-          isApproved:
-              role != UserRole.psychiatrist, // Psychiatrists need approval
+          isApproved: role != UserRole.psychiatrist,
         );
 
         // Save to Firestore
         await _firestore
             .collection('users')
-            .doc(result.user!.uid)
+            .doc(cred.uid)
             .set(userModel.toFirestore());
 
         // Update display name
-        await result.user!.updateDisplayName(fullName);
+        await cred.updateDisplayName(fullName);
 
         // Firebase does not send verification mail automatically; must request it.
         try {
-          await result.user!.sendEmailVerification();
+          await cred.sendEmailVerification();
         } on FirebaseAuthException catch (e) {
           debugPrint('sendEmailVerification failed: ${e.code} — ${e.message}');
         }
+
+        await cred.reload();
+        _lastCredentialEmailVerified = cred.emailVerified;
 
         return userModel;
       }

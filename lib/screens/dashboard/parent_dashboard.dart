@@ -4,9 +4,13 @@ import 'package:iconsax/iconsax.dart';
 import 'package:percent_indicator/circular_percent_indicator.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/parent_flow_config.dart';
 import '../../core/widgets/animated_card.dart';
 import '../../models/user_model.dart';
+import 'widgets/learning_home_slivers.dart';
 import '../appointments/appointments_screen.dart';
+import '../diagnostic/diagnostic_home_screen.dart';
+import '../exercises/exercises_screen.dart';
 import '../progress/progress_screen.dart';
 
 class ParentDashboard extends StatelessWidget {
@@ -40,19 +44,22 @@ class ParentDashboard extends StatelessWidget {
                         children: [
                           Text(
                             'Hello, ${user.fullName.split(' ').first}! 👋',
-                            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
+                            style: Theme.of(context).textTheme.headlineSmall
+                                ?.copyWith(fontWeight: FontWeight.bold),
                           ).animate().fadeIn().slideX(begin: -0.1, end: 0),
                           const SizedBox(height: 4),
                           Text(
-                            "Track your child's progress",
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                  color: isDark
-                                      ? AppColors.darkTextSecondary
-                                      : AppColors.textSecondary,
-                                ),
-                          ).animate().fadeIn(delay: 100.ms).slideX(begin: -0.1, end: 0),
+                                'Take tests, practice exercises, and track your progress',
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(
+                                      color: isDark
+                                          ? AppColors.darkTextSecondary
+                                          : AppColors.textSecondary,
+                                    ),
+                              )
+                              .animate()
+                              .fadeIn(delay: 100.ms)
+                              .slideX(begin: -0.1, end: 0),
                         ],
                       ),
                     ),
@@ -60,7 +67,9 @@ class ParentDashboard extends StatelessWidget {
                       width: 50,
                       height: 50,
                       decoration: BoxDecoration(
-                        color: isDark ? AppColors.darkSurface : AppColors.surface,
+                        color: isDark
+                            ? AppColors.darkSurface
+                            : AppColors.surface,
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: IconButton(
@@ -69,13 +78,17 @@ class ParentDashboard extends StatelessWidget {
                             SnackBar(
                               content: const Text('No new notifications'),
                               behavior: SnackBarBehavior.floating,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
                             ),
                           );
                         },
                         icon: Icon(
                           Iconsax.notification,
-                          color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary,
+                          color: isDark
+                              ? AppColors.darkTextPrimary
+                              : AppColors.textPrimary,
                         ),
                       ),
                     ).animate().fadeIn(delay: 200.ms).scale(),
@@ -84,119 +97,123 @@ class ParentDashboard extends StatelessWidget {
               ),
             ),
 
-            // Linked Children Section
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Your Children',
-                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
-                        ),
-                        TextButton.icon(
-                          onPressed: () => _showLinkChildDialog(context),
-                          icon: const Icon(Iconsax.add, size: 20),
-                          label: const Text('Link Child'),
-                        ),
-                      ],
-                    ).animate().fadeIn(delay: 200.ms),
-                    const SizedBox(height: 16),
-                  ],
+            if (kParentLinkChildUi) ...[
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Your Children',
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                          TextButton.icon(
+                            onPressed: () => _showLinkChildDialog(context),
+                            icon: const Icon(Iconsax.add, size: 20),
+                            label: const Text('Link Child'),
+                          ),
+                        ],
+                      ).animate().fadeIn(delay: 200.ms),
+                      const SizedBox(height: 16),
+                    ],
+                  ),
                 ),
               ),
-            ),
-
-            // Children Cards - Dynamic from Firestore
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: 200,
-                child: StreamBuilder<QuerySnapshot>(
-                  stream: FirebaseFirestore.instance
-                      .collection('users')
-                      .where('linkedParentId', isEqualTo: user.uid)
-                      .snapshots(),
-                  builder: (context, snapshot) {
-                    final children = snapshot.data?.docs ?? [];
-                    
-                    return ListView(
-                      scrollDirection: Axis.horizontal,
-                      physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      children: [
-                        ...children.asMap().entries.map((entry) {
-                          final index = entry.key;
-                          final doc = entry.value;
-                          final data = doc.data() as Map<String, dynamic>;
-                          
-                          return _ChildCard(
-                            name: data['fullName'] ?? 'Child',
-                            progress: 0.0,
-                            gradient: index % 2 == 0 ? AppColors.cardGradient4 : AppColors.cardGradient2,
-                            delay: 300 + (index * 100),
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(builder: (_) => const ProgressScreen()),
-                              );
-                            },
-                          );
-                        }),
-                        // Add Child Card
-                        Padding(
-                          padding: const EdgeInsets.only(right: 16),
-                          child: AnimatedCard(
-                            animationDelay: 500,
-                            onTap: () => _showLinkChildDialog(context),
-                            border: Border.all(
-                              color: isDark ? AppColors.darkSurfaceVariant : AppColors.surfaceVariant,
-                              width: 2,
-                              style: BorderStyle.solid,
-                            ),
-                            boxShadow: const [],
-                            child: SizedBox(
-                              width: 140,
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Container(
-                                    width: 56,
-                                    height: 56,
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primary.withOpacity(0.1),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Icon(
-                                      Iconsax.add,
-                                      color: AppColors.primary,
-                                      size: 28,
-                                    ),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 200,
+                  child: StreamBuilder<QuerySnapshot>(
+                    stream: FirebaseFirestore.instance
+                        .collection('users')
+                        .where('linkedParentId', isEqualTo: user.uid)
+                        .snapshots(),
+                    builder: (context, snapshot) {
+                      final children = snapshot.data?.docs ?? [];
+                      return ListView(
+                        scrollDirection: Axis.horizontal,
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        children: [
+                          ...children.asMap().entries.map((entry) {
+                            final index = entry.key;
+                            final doc = entry.value;
+                            final data = doc.data() as Map<String, dynamic>;
+                            return _ChildCard(
+                              name: data['fullName'] ?? 'Child',
+                              progress: 0.0,
+                              gradient: index % 2 == 0
+                                  ? AppColors.cardGradient4
+                                  : AppColors.cardGradient2,
+                              delay: 300 + (index * 100),
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const ProgressScreen(),
                                   ),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    'Link Child',
-                                    style: TextStyle(
-                                      color: AppColors.primary,
-                                      fontWeight: FontWeight.w600,
+                                );
+                              },
+                            );
+                          }),
+                          Padding(
+                            padding: const EdgeInsets.only(right: 16),
+                            child: AnimatedCard(
+                              animationDelay: 500,
+                              onTap: () => _showLinkChildDialog(context),
+                              border: Border.all(
+                                color: isDark
+                                    ? AppColors.darkSurfaceVariant
+                                    : AppColors.surfaceVariant,
+                                width: 2,
+                                style: BorderStyle.solid,
+                              ),
+                              boxShadow: const [],
+                              child: SizedBox(
+                                width: 140,
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Container(
+                                      width: 56,
+                                      height: 56,
+                                      decoration: BoxDecoration(
+                                        color: AppColors.primary.withOpacity(
+                                          0.1,
+                                        ),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Icon(
+                                        Iconsax.add,
+                                        color: AppColors.primary,
+                                        size: 28,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      'Link Child',
+                                      style: TextStyle(
+                                        color: AppColors.primary,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
-                    );
-                  },
+                        ],
+                      );
+                    },
+                  ),
                 ),
               ),
-            ),
+            ] else
+              ...learningHomeSlivers(context: context, user: user),
 
             // Quick Stats
             SliverToBoxAdapter(
@@ -204,9 +221,9 @@ class ParentDashboard extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(24, 32, 24, 16),
                 child: Text(
                   'Overview',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                 ).animate().fadeIn(delay: 500.ms),
               ),
             ),
@@ -225,14 +242,16 @@ class ParentDashboard extends StatelessWidget {
                     int testsTaken = 0;
                     int exercisesDone = 0;
                     int appointments = 0;
-                    
+
                     if (snapshot.hasData && snapshot.data!.docs.isNotEmpty) {
-                      final data = snapshot.data!.docs.first.data() as Map<String, dynamic>;
+                      final data =
+                          snapshot.data!.docs.first.data()
+                              as Map<String, dynamic>;
                       testsTaken = data['testsTaken'] ?? 0;
                       exercisesDone = data['exercisesDone'] ?? 0;
                       appointments = data['appointments'] ?? 0;
                     }
-                    
+
                     return Column(
                       children: [
                         Row(
@@ -244,6 +263,15 @@ class ParentDashboard extends StatelessWidget {
                                 icon: Iconsax.document_text,
                                 color: AppColors.studentColor,
                                 delay: 600,
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          const DiagnosticHomeScreen(),
+                                    ),
+                                  );
+                                },
                               ),
                             ),
                             const SizedBox(width: 16),
@@ -254,6 +282,14 @@ class ParentDashboard extends StatelessWidget {
                                 icon: Iconsax.activity,
                                 color: AppColors.success,
                                 delay: 700,
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => const ExercisesScreen(),
+                                    ),
+                                  );
+                                },
                               ),
                             ),
                           ],
@@ -271,7 +307,10 @@ class ParentDashboard extends StatelessWidget {
                                 onTap: () {
                                   Navigator.push(
                                     context,
-                                    MaterialPageRoute(builder: (_) => const AppointmentsScreen()),
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          const AppointmentsScreen(),
+                                    ),
                                   );
                                 },
                               ),
@@ -287,7 +326,9 @@ class ParentDashboard extends StatelessWidget {
                                 onTap: () {
                                   Navigator.push(
                                     context,
-                                    MaterialPageRoute(builder: (_) => const ProgressScreen()),
+                                    MaterialPageRoute(
+                                      builder: (_) => const ProgressScreen(),
+                                    ),
                                   );
                                 },
                               ),
@@ -311,14 +352,16 @@ class ParentDashboard extends StatelessWidget {
                     Text(
                       'Upcoming Appointments',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     TextButton(
                       onPressed: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (_) => const AppointmentsScreen()),
+                          MaterialPageRoute(
+                            builder: (_) => const AppointmentsScreen(),
+                          ),
                         );
                       },
                       child: Text(
@@ -340,14 +383,22 @@ class ParentDashboard extends StatelessWidget {
                 stream: FirebaseFirestore.instance
                     .collection('appointments')
                     .where('parentId', isEqualTo: user.uid)
-                    .where('date', isGreaterThanOrEqualTo: Timestamp.now())
-                    .orderBy('date')
-                    .limit(2)
+                    .where(
+                      'scheduledAt',
+                      isGreaterThanOrEqualTo: Timestamp.fromDate(
+                        DateTime.now(),
+                      ),
+                    )
+                    .orderBy('scheduledAt')
+                    .limit(3)
                     .snapshots(),
                 builder: (context, snapshot) {
                   if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
                     return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 16,
+                      ),
                       child: AnimatedCard(
                         animationDelay: 1000,
                         child: Column(
@@ -355,7 +406,9 @@ class ParentDashboard extends StatelessWidget {
                             Icon(
                               Iconsax.calendar_1,
                               size: 48,
-                              color: isDark ? AppColors.darkTextTertiary : AppColors.textTertiary,
+                              color: isDark
+                                  ? AppColors.darkTextTertiary
+                                  : AppColors.textTertiary,
                             ),
                             const SizedBox(height: 16),
                             Text(
@@ -363,7 +416,9 @@ class ParentDashboard extends StatelessWidget {
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16,
-                                color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+                                color: isDark
+                                    ? AppColors.darkTextSecondary
+                                    : AppColors.textSecondary,
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -371,7 +426,9 @@ class ParentDashboard extends StatelessWidget {
                               onPressed: () {
                                 Navigator.push(
                                   context,
-                                  MaterialPageRoute(builder: (_) => const AppointmentsScreen()),
+                                  MaterialPageRoute(
+                                    builder: (_) => const AppointmentsScreen(),
+                                  ),
                                 );
                               },
                               icon: const Icon(Iconsax.add),
@@ -389,18 +446,30 @@ class ParentDashboard extends StatelessWidget {
                         final index = entry.key;
                         final doc = entry.value;
                         final data = doc.data() as Map<String, dynamic>;
-                        final date = (data['date'] as Timestamp?)?.toDate();
-                        
+                        final date =
+                            (data['scheduledAt'] as Timestamp?)?.toDate() ??
+                            (data['date'] as Timestamp?)?.toDate();
+
                         return _AppointmentCard(
-                          doctorName: data['doctorName'] ?? 'Doctor',
-                          specialty: data['specialty'] ?? 'Specialist',
-                          date: date != null ? '${date.day}/${date.month}/${date.year}' : 'TBD',
+                          doctorName:
+                              data['psychiatristDisplayName'] ??
+                              data['doctorName'] ??
+                              'Doctor',
+                          specialty:
+                              data['psychiatristSpecialty'] ??
+                              data['specialty'] ??
+                              'Specialist',
+                          date: date != null
+                              ? '${date.day}/${date.month}/${date.year}'
+                              : 'TBD',
                           time: data['time'] ?? 'TBD',
                           delay: 1000 + (index * 100),
                           onTap: () {
                             Navigator.push(
                               context,
-                              MaterialPageRoute(builder: (_) => const AppointmentsScreen()),
+                              MaterialPageRoute(
+                                builder: (_) => const AppointmentsScreen(),
+                              ),
                             );
                           },
                         );
@@ -419,7 +488,7 @@ class ParentDashboard extends StatelessWidget {
 
   void _showLinkChildDialog(BuildContext context) {
     final emailController = TextEditingController();
-    
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -427,7 +496,9 @@ class ParentDashboard extends StatelessWidget {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Enter your child\'s email address to link their account.'),
+            const Text(
+              'Enter your child\'s email address to link their account.',
+            ),
             const SizedBox(height: 16),
             TextField(
               controller: emailController,
@@ -447,7 +518,7 @@ class ParentDashboard extends StatelessWidget {
           ElevatedButton(
             onPressed: () async {
               if (emailController.text.isEmpty) return;
-              
+
               try {
                 // Find child by email
                 final childQuery = await FirebaseFirestore.instance
@@ -455,7 +526,7 @@ class ParentDashboard extends StatelessWidget {
                     .where('email', isEqualTo: emailController.text.trim())
                     .where('role', isEqualTo: 'student')
                     .get();
-                
+
                 if (childQuery.docs.isEmpty) {
                   if (context.mounted) {
                     Navigator.pop(context);
@@ -464,19 +535,21 @@ class ParentDashboard extends StatelessWidget {
                         content: const Text('No student found with this email'),
                         backgroundColor: AppColors.error,
                         behavior: SnackBarBehavior.floating,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
                     );
                   }
                   return;
                 }
-                
+
                 // Link child to parent
                 await FirebaseFirestore.instance
                     .collection('users')
                     .doc(childQuery.docs.first.id)
                     .update({'linkedParentId': user.uid});
-                
+
                 if (context.mounted) {
                   Navigator.pop(context);
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -484,7 +557,9 @@ class ParentDashboard extends StatelessWidget {
                       content: const Text('Child linked successfully!'),
                       backgroundColor: AppColors.success,
                       behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                   );
                 }
@@ -496,7 +571,9 @@ class ParentDashboard extends StatelessWidget {
                       content: Text('Error: $e'),
                       backgroundColor: AppColors.error,
                       behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                   );
                 }

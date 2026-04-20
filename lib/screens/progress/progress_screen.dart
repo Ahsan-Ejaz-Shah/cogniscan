@@ -23,6 +23,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final user = context.watch<AuthProvider>().user;
+    final showBack = Navigator.of(context).canPop();
 
     return Scaffold(
       body: Container(
@@ -35,55 +36,63 @@ class _ProgressScreenState extends State<ProgressScreen> {
           child: CustomScrollView(
             physics: const BouncingScrollPhysics(),
             slivers: [
-              // Header with Back Button
+              // Header (back only when pushed, e.g. from dashboard — not as bottom-nav tab)
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
                   child: Row(
                     children: [
-                      // Back Button
-                      GestureDetector(
-                        onTap: () => Navigator.pop(context),
-                        child: Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: isDark ? AppColors.darkSurface : AppColors.surface,
-                            borderRadius: BorderRadius.circular(12),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.05),
-                                blurRadius: 10,
-                                offset: const Offset(0, 5),
-                              ),
-                            ],
+                      if (showBack) ...[
+                        GestureDetector(
+                          onTap: () => Navigator.pop(context),
+                          child: Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? AppColors.darkSurface
+                                  : AppColors.surface,
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.05),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 5),
+                                ),
+                              ],
+                            ),
+                            child: Icon(
+                              Iconsax.arrow_left,
+                              color: isDark
+                                  ? AppColors.darkTextPrimary
+                                  : AppColors.textPrimary,
+                            ),
                           ),
-                          child: Icon(
-                            Iconsax.arrow_left,
-                            color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary,
-                          ),
-                        ),
-                      ).animate().fadeIn().scale(),
-                      const SizedBox(width: 16),
+                        ).animate().fadeIn().scale(),
+                        const SizedBox(width: 16),
+                      ],
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               'Progress',
-                              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                              style: Theme.of(context).textTheme.headlineSmall
+                                  ?.copyWith(fontWeight: FontWeight.bold),
                             ).animate().fadeIn().slideX(begin: -0.1, end: 0),
                             const SizedBox(height: 4),
                             Text(
-                              'Track your learning journey',
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    color: isDark
-                                        ? AppColors.darkTextSecondary
-                                        : AppColors.textSecondary,
-                                  ),
-                            ).animate().fadeIn(delay: 100.ms).slideX(begin: -0.1, end: 0),
+                                  'Track your learning journey',
+                                  style: Theme.of(context).textTheme.bodyMedium
+                                      ?.copyWith(
+                                        color: isDark
+                                            ? AppColors.darkTextSecondary
+                                            : AppColors.textSecondary,
+                                      ),
+                                )
+                                .animate()
+                                .fadeIn(delay: 100.ms)
+                                .slideX(begin: -0.1, end: 0),
                           ],
                         ),
                       ),
@@ -109,12 +118,16 @@ class _ProgressScreenState extends State<ProgressScreen> {
                             decoration: BoxDecoration(
                               color: isSelected
                                   ? AppColors.primary
-                                  : (isDark ? AppColors.darkSurface : AppColors.surface),
+                                  : (isDark
+                                        ? AppColors.darkSurface
+                                        : AppColors.surface),
                               borderRadius: BorderRadius.circular(12),
                               boxShadow: isSelected
                                   ? [
                                       BoxShadow(
-                                        color: AppColors.primary.withOpacity(0.3),
+                                        color: AppColors.primary.withOpacity(
+                                          0.3,
+                                        ),
                                         blurRadius: 10,
                                         offset: const Offset(0, 5),
                                       ),
@@ -128,9 +141,11 @@ class _ProgressScreenState extends State<ProgressScreen> {
                                   color: isSelected
                                       ? Colors.white
                                       : (isDark
-                                          ? AppColors.darkTextSecondary
-                                          : AppColors.textSecondary),
-                                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                                            ? AppColors.darkTextSecondary
+                                            : AppColors.textSecondary),
+                                  fontWeight: isSelected
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
                                 ),
                               ),
                             ),
@@ -158,12 +173,18 @@ class _ProgressScreenState extends State<ProgressScreen> {
                           builder: (context, snapshot) {
                             double progress = 0.0;
                             int change = 0;
-                            String message = 'Start taking tests to track progress!';
+                            String message =
+                                'Start taking tests to track progress!';
 
                             if (snapshot.hasData && snapshot.data!.exists) {
-                              final data = snapshot.data!.data() as Map<String, dynamic>?;
+                              final data =
+                                  snapshot.data!.data()
+                                      as Map<String, dynamic>?;
                               if (data != null) {
-                                progress = (data['overallProgress'] ?? 0.0).toDouble() / 100;
+                                progress =
+                                    (data['overallProgress'] ?? 0.0)
+                                        .toDouble() /
+                                    100;
                                 change = data['weeklyChange'] ?? 0;
                                 if (progress > 0.7) {
                                   message = 'Great improvement!';
@@ -194,18 +215,23 @@ class _ProgressScreenState extends State<ProgressScreen> {
                                       ),
                                     ),
                                     progressColor: Colors.white,
-                                    backgroundColor: Colors.white.withOpacity(0.2),
+                                    backgroundColor: Colors.white.withOpacity(
+                                      0.2,
+                                    ),
                                     circularStrokeCap: CircularStrokeCap.round,
                                   ),
                                   const SizedBox(width: 24),
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Text(
                                           'Overall Progress',
                                           style: TextStyle(
-                                            color: Colors.white.withOpacity(0.9),
+                                            color: Colors.white.withOpacity(
+                                              0.9,
+                                            ),
                                             fontSize: 14,
                                           ),
                                         ),
@@ -222,7 +248,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
                                         Row(
                                           children: [
                                             Icon(
-                                              change >= 0 ? Iconsax.arrow_up_1 : Iconsax.arrow_down,
+                                              change >= 0
+                                                  ? Iconsax.arrow_up_1
+                                                  : Iconsax.arrow_down,
                                               color: Colors.white,
                                               size: 16,
                                             ),
@@ -230,7 +258,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
                                             Text(
                                               '${change >= 0 ? '+' : ''}$change% from last $_selectedPeriod',
                                               style: TextStyle(
-                                                color: Colors.white.withOpacity(0.9),
+                                                color: Colors.white.withOpacity(
+                                                  0.9,
+                                                ),
                                                 fontSize: 12,
                                               ),
                                             ),
@@ -265,7 +295,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
                           int streak = 0;
 
                           if (snapshot.hasData && snapshot.data!.exists) {
-                            final data = snapshot.data!.data() as Map<String, dynamic>?;
+                            final data =
+                                snapshot.data!.data() as Map<String, dynamic>?;
                             if (data != null) {
                               testsTaken = data['testsTaken'] ?? 0;
                               exercises = data['exercisesDone'] ?? 0;
@@ -341,8 +372,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   child: Text(
                     'Progress Over Time',
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                      fontWeight: FontWeight.bold,
+                    ),
                   ).animate().fadeIn(delay: 800.ms),
                 ),
               ),
@@ -364,10 +395,13 @@ class _ProgressScreenState extends State<ProgressScreen> {
                           builder: (context, snapshot) {
                             List<FlSpot> spots = [];
 
-                            if (snapshot.hasData && snapshot.data!.docs.isNotEmpty) {
-                              final docs = snapshot.data!.docs.reversed.toList();
+                            if (snapshot.hasData &&
+                                snapshot.data!.docs.isNotEmpty) {
+                              final docs = snapshot.data!.docs.reversed
+                                  .toList();
                               for (int i = 0; i < docs.length; i++) {
-                                final data = docs[i].data() as Map<String, dynamic>;
+                                final data =
+                                    docs[i].data() as Map<String, dynamic>;
                                 final value = (data['value'] ?? 0.0).toDouble();
                                 spots.add(FlSpot(i.toDouble(), value));
                               }
@@ -390,10 +424,13 @@ class _ProgressScreenState extends State<ProgressScreen> {
                                       horizontalInterval: 25,
                                       getDrawingHorizontalLine: (value) {
                                         return FlLine(
-                                          color: (isDark
-                                                  ? AppColors.darkSurfaceVariant
-                                                  : AppColors.surfaceVariant)
-                                              .withOpacity(0.5),
+                                          color:
+                                              (isDark
+                                                      ? AppColors
+                                                            .darkSurfaceVariant
+                                                      : AppColors
+                                                            .surfaceVariant)
+                                                  .withOpacity(0.5),
                                           strokeWidth: 1,
                                         );
                                       },
@@ -405,16 +442,29 @@ class _ProgressScreenState extends State<ProgressScreen> {
                                           showTitles: true,
                                           reservedSize: 30,
                                           getTitlesWidget: (value, meta) {
-                                            const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-                                            if (value.toInt() >= 0 && value.toInt() < days.length) {
+                                            const days = [
+                                              'M',
+                                              'T',
+                                              'W',
+                                              'T',
+                                              'F',
+                                              'S',
+                                              'S',
+                                            ];
+                                            if (value.toInt() >= 0 &&
+                                                value.toInt() < days.length) {
                                               return Padding(
-                                                padding: const EdgeInsets.only(top: 8),
+                                                padding: const EdgeInsets.only(
+                                                  top: 8,
+                                                ),
                                                 child: Text(
                                                   days[value.toInt()],
                                                   style: TextStyle(
                                                     color: isDark
-                                                        ? AppColors.darkTextTertiary
-                                                        : AppColors.textTertiary,
+                                                        ? AppColors
+                                                              .darkTextTertiary
+                                                        : AppColors
+                                                              .textTertiary,
                                                     fontSize: 12,
                                                   ),
                                                 ),
@@ -425,13 +475,19 @@ class _ProgressScreenState extends State<ProgressScreen> {
                                         ),
                                       ),
                                       leftTitles: const AxisTitles(
-                                        sideTitles: SideTitles(showTitles: false),
+                                        sideTitles: SideTitles(
+                                          showTitles: false,
+                                        ),
                                       ),
                                       topTitles: const AxisTitles(
-                                        sideTitles: SideTitles(showTitles: false),
+                                        sideTitles: SideTitles(
+                                          showTitles: false,
+                                        ),
                                       ),
                                       rightTitles: const AxisTitles(
-                                        sideTitles: SideTitles(showTitles: false),
+                                        sideTitles: SideTitles(
+                                          showTitles: false,
+                                        ),
                                       ),
                                     ),
                                     borderData: FlBorderData(show: false),
@@ -448,14 +504,15 @@ class _ProgressScreenState extends State<ProgressScreen> {
                                         isStrokeCapRound: true,
                                         dotData: FlDotData(
                                           show: true,
-                                          getDotPainter: (spot, percent, barData, index) {
-                                            return FlDotCirclePainter(
-                                              radius: 4,
-                                              color: AppColors.primary,
-                                              strokeWidth: 2,
-                                              strokeColor: Colors.white,
-                                            );
-                                          },
+                                          getDotPainter:
+                                              (spot, percent, barData, index) {
+                                                return FlDotCirclePainter(
+                                                  radius: 4,
+                                                  color: AppColors.primary,
+                                                  strokeWidth: 2,
+                                                  strokeColor: Colors.white,
+                                                );
+                                              },
                                         ),
                                         belowBarData: BarAreaData(
                                           show: true,
@@ -463,8 +520,12 @@ class _ProgressScreenState extends State<ProgressScreen> {
                                             begin: Alignment.topCenter,
                                             end: Alignment.bottomCenter,
                                             colors: [
-                                              AppColors.primary.withOpacity(0.3),
-                                              AppColors.primary.withOpacity(0.0),
+                                              AppColors.primary.withOpacity(
+                                                0.3,
+                                              ),
+                                              AppColors.primary.withOpacity(
+                                                0.0,
+                                              ),
                                             ],
                                           ),
                                         ),
@@ -486,8 +547,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   child: Text(
                     'Skill Breakdown',
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                      fontWeight: FontWeight.bold,
+                    ),
                   ).animate().fadeIn(delay: 1000.ms),
                 ),
               ),
@@ -510,16 +571,23 @@ class _ProgressScreenState extends State<ProgressScreen> {
                           double motor = 0.0;
 
                           if (snapshot.hasData && snapshot.data!.exists) {
-                            final data = snapshot.data!.data() as Map<String, dynamic>?;
+                            final data =
+                                snapshot.data!.data() as Map<String, dynamic>?;
                             if (data != null) {
-                              writing = (data['writing'] ?? 0.0).toDouble() / 100;
-                              reading = (data['reading'] ?? 0.0).toDouble() / 100;
-                              cognitive = (data['cognitive'] ?? 0.0).toDouble() / 100;
+                              writing =
+                                  (data['writing'] ?? 0.0).toDouble() / 100;
+                              reading =
+                                  (data['reading'] ?? 0.0).toDouble() / 100;
+                              cognitive =
+                                  (data['cognitive'] ?? 0.0).toDouble() / 100;
                               motor = (data['motor'] ?? 0.0).toDouble() / 100;
                             }
                           }
 
-                          if (writing == 0 && reading == 0 && cognitive == 0 && motor == 0) {
+                          if (writing == 0 &&
+                              reading == 0 &&
+                              cognitive == 0 &&
+                              motor == 0) {
                             return _buildEmptySkillsCard(isDark);
                           }
 
@@ -569,11 +637,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
       padding: const EdgeInsets.all(24),
       child: Column(
         children: [
-          Icon(
-            Iconsax.chart_2,
-            size: 48,
-            color: Colors.white.withOpacity(0.8),
-          ),
+          Icon(Iconsax.chart_2, size: 48, color: Colors.white.withOpacity(0.8)),
           const SizedBox(height: 16),
           const Text(
             'No progress yet',
@@ -614,7 +678,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
             style: TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 16,
-              color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+              color: isDark
+                  ? AppColors.darkTextSecondary
+                  : AppColors.textSecondary,
             ),
           ),
           const SizedBox(height: 8),
@@ -623,7 +689,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 14,
-              color: isDark ? AppColors.darkTextTertiary : AppColors.textTertiary,
+              color: isDark
+                  ? AppColors.darkTextTertiary
+                  : AppColors.textTertiary,
             ),
           ),
         ],
@@ -641,7 +709,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
             Icon(
               Iconsax.cpu,
               size: 48,
-              color: isDark ? AppColors.darkTextTertiary : AppColors.textTertiary,
+              color: isDark
+                  ? AppColors.darkTextTertiary
+                  : AppColors.textTertiary,
             ),
             const SizedBox(height: 16),
             Text(
@@ -649,7 +719,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 16,
-                color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.textSecondary,
               ),
             ),
             const SizedBox(height: 8),
@@ -658,7 +730,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                color: isDark ? AppColors.darkTextTertiary : AppColors.textTertiary,
+                color: isDark
+                    ? AppColors.darkTextTertiary
+                    : AppColors.textTertiary,
               ),
             ),
             const SizedBox(height: 100),
@@ -765,10 +839,7 @@ class _SkillProgressCard extends StatelessWidget {
                 ),
                 Text(
                   '${(progress * 100).round()}%',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: color,
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.bold, color: color),
                 ),
               ],
             ),

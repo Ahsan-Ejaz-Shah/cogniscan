@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/parent_flow_config.dart';
 import '../../core/widgets/animated_card.dart';
 import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
@@ -68,7 +69,9 @@ class ProfileScreen extends StatelessWidget {
                           child: Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: isDark ? AppColors.darkSurface : AppColors.surface,
+                              color: isDark
+                                  ? AppColors.darkSurface
+                                  : AppColors.surface,
                               shape: BoxShape.circle,
                               boxShadow: [
                                 BoxShadow(
@@ -89,18 +92,17 @@ class ProfileScreen extends StatelessWidget {
                     const SizedBox(height: 16),
                     Text(
                       user.fullName,
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.bold),
                     ).animate().fadeIn(delay: 100.ms),
                     const SizedBox(height: 4),
                     Text(
                       user.email,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: isDark
-                                ? AppColors.darkTextSecondary
-                                : AppColors.textSecondary,
-                          ),
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.textSecondary,
+                      ),
                     ).animate().fadeIn(delay: 150.ms),
                     const SizedBox(height: 8),
                     Container(
@@ -135,11 +137,11 @@ class ProfileScreen extends StatelessWidget {
                     Text(
                       'Account',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: isDark
-                                ? AppColors.darkTextSecondary
-                                : AppColors.textSecondary,
-                          ),
+                        fontWeight: FontWeight.bold,
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.textSecondary,
+                      ),
                     ).animate().fadeIn(delay: 250.ms),
                     const SizedBox(height: 12),
                   ],
@@ -156,7 +158,7 @@ class ProfileScreen extends StatelessWidget {
                   delay: 300,
                   onTap: () {},
                 ),
-                if (user.role == UserRole.parent) ...[
+                if (user.isParentAppUser && kParentLinkChildUi) ...[
                   _ProfileMenuItem(
                     icon: Iconsax.people,
                     title: 'Linked Children',
@@ -189,18 +191,21 @@ class ProfileScreen extends StatelessWidget {
 
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 16,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Preferences',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: isDark
-                                ? AppColors.darkTextSecondary
-                                : AppColors.textSecondary,
-                          ),
+                        fontWeight: FontWeight.bold,
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.textSecondary,
+                      ),
                     ).animate().fadeIn(delay: 500.ms),
                     const SizedBox(height: 12),
                   ],
@@ -236,18 +241,21 @@ class ProfileScreen extends StatelessWidget {
 
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 16,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Support',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: isDark
-                                ? AppColors.darkTextSecondary
-                                : AppColors.textSecondary,
-                          ),
+                        fontWeight: FontWeight.bold,
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.textSecondary,
+                      ),
                     ).animate().fadeIn(delay: 650.ms),
                     const SizedBox(height: 12),
                   ],
@@ -299,10 +307,7 @@ class ProfileScreen extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        Iconsax.logout,
-                        color: AppColors.error,
-                      ),
+                      Icon(Iconsax.logout, color: AppColors.error),
                       const SizedBox(width: 12),
                       Text(
                         'Logout',
@@ -318,9 +323,7 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
 
-            const SliverToBoxAdapter(
-              child: SizedBox(height: 100),
-            ),
+            const SliverToBoxAdapter(child: SizedBox(height: 100)),
           ],
         ),
       ),
@@ -330,7 +333,7 @@ class ProfileScreen extends StatelessWidget {
   Color _getRoleColor() {
     switch (user.role) {
       case UserRole.student:
-        return AppColors.studentColor;
+        return AppColors.parentColor;
       case UserRole.parent:
         return AppColors.parentColor;
       case UserRole.psychiatrist:
@@ -344,9 +347,7 @@ class ProfileScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Logout'),
         content: const Text('Are you sure you want to logout?'),
         actions: [
@@ -373,9 +374,7 @@ class ProfileScreen extends StatelessWidget {
                 );
               }
             },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
             child: const Text('Logout'),
           ),
         ],
@@ -420,11 +419,7 @@ class _ProfileMenuItem extends StatelessWidget {
                 color: AppColors.primary.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(
-                icon,
-                color: AppColors.primary,
-                size: 22,
-              ),
+              child: Icon(icon, color: AppColors.primary, size: 22),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -464,4 +459,3 @@ class _ProfileMenuItem extends StatelessWidget {
     );
   }
 }
-

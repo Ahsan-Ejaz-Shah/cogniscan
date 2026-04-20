@@ -37,19 +37,22 @@ class PsychiatristDashboard extends StatelessWidget {
                         children: [
                           Text(
                             'Welcome, Dr. ${user.fullName.split(' ').last}!',
-                            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
+                            style: Theme.of(context).textTheme.headlineSmall
+                                ?.copyWith(fontWeight: FontWeight.bold),
                           ).animate().fadeIn().slideX(begin: -0.1, end: 0),
                           const SizedBox(height: 4),
                           Text(
-                            'Manage your patients and appointments',
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                  color: isDark
-                                      ? AppColors.darkTextSecondary
-                                      : AppColors.textSecondary,
-                                ),
-                          ).animate().fadeIn(delay: 100.ms).slideX(begin: -0.1, end: 0),
+                                'Manage your patients and appointments',
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(
+                                      color: isDark
+                                          ? AppColors.darkTextSecondary
+                                          : AppColors.textSecondary,
+                                    ),
+                              )
+                              .animate()
+                              .fadeIn(delay: 100.ms)
+                              .slideX(begin: -0.1, end: 0),
                         ],
                       ),
                     ),
@@ -66,18 +69,24 @@ class PsychiatristDashboard extends StatelessWidget {
                           width: 50,
                           height: 50,
                           decoration: BoxDecoration(
-                            color: isDark ? AppColors.darkSurface : AppColors.surface,
+                            color: isDark
+                                ? AppColors.darkSurface
+                                : AppColors.surface,
                             borderRadius: BorderRadius.circular(16),
                           ),
                           child: IconButton(
                             onPressed: () {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text(count > 0 
-                                      ? 'You have $count new notifications'
-                                      : 'No new notifications'),
+                                  content: Text(
+                                    count > 0
+                                        ? 'You have $count new notifications'
+                                        : 'No new notifications',
+                                  ),
                                   behavior: SnackBarBehavior.floating,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
                                 ),
                               );
                             },
@@ -86,7 +95,9 @@ class PsychiatristDashboard extends StatelessWidget {
                               label: Text('$count'),
                               child: Icon(
                                 Iconsax.notification,
-                                color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary,
+                                color: isDark
+                                    ? AppColors.darkTextPrimary
+                                    : AppColors.textPrimary,
                               ),
                             ),
                           ),
@@ -98,59 +109,15 @@ class PsychiatristDashboard extends StatelessWidget {
               ),
             ),
 
-            // Approval Status Banner (if not approved)
-            if (!user.isApproved)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: AppColors.warningLight,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.warning.withOpacity(0.3)),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Iconsax.info_circle, color: AppColors.warning),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Pending Approval',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.warning,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Your account is under review. Some features may be limited.',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.warning.withOpacity(0.8),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ).animate().fadeIn(delay: 200.ms).slideY(begin: -0.2, end: 0),
-                ),
-              ),
-
             // Today's Stats - Dynamic from Firestore
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
                 child: Text(
                   "Today's Overview",
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                 ).animate().fadeIn(delay: 200.ms),
               ),
             ),
@@ -163,19 +130,15 @@ class PsychiatristDashboard extends StatelessWidget {
                     Expanded(
                       child: StreamBuilder<QuerySnapshot>(
                         stream: FirebaseFirestore.instance
-                            .collection('users')
-                            .doc(user.uid)
                             .collection('appointments')
-                            .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(
-                              DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day)))
-                            .where('date', isLessThan: Timestamp.fromDate(
-                              DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day + 1)))
+                            .where('psychiatristId', isEqualTo: user.uid)
                             .snapshots(),
                         builder: (context, snapshot) {
-                          final count = snapshot.data?.docs.length ?? 0;
+                          final docs = snapshot.data?.docs ?? const [];
+                          final today = _todayNonCancelledAppointments(docs);
                           return _StatCard(
                             title: 'Appointments',
-                            value: '$count',
+                            value: '${today.length}',
                             subtitle: 'Today',
                             icon: Iconsax.calendar_tick,
                             gradient: AppColors.primaryGradient,
@@ -188,16 +151,16 @@ class PsychiatristDashboard extends StatelessWidget {
                     Expanded(
                       child: StreamBuilder<QuerySnapshot>(
                         stream: FirebaseFirestore.instance
-                            .collection('users')
-                            .doc(user.uid)
-                            .collection('patients')
+                            .collection('appointments')
+                            .where('psychiatristId', isEqualTo: user.uid)
                             .snapshots(),
                         builder: (context, snapshot) {
-                          final count = snapshot.data?.docs.length ?? 0;
+                          final docs = snapshot.data?.docs ?? const [];
+                          final count = _distinctParentCount(docs);
                           return _StatCard(
                             title: 'Patients',
                             value: '$count',
-                            subtitle: 'Active',
+                            subtitle: 'With bookings',
                             icon: Iconsax.people,
                             gradient: AppColors.cardGradient2,
                             delay: 400,
@@ -220,16 +183,20 @@ class PsychiatristDashboard extends StatelessWidget {
                     Text(
                       "Today's Schedule",
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     TextButton(
                       onPressed: () {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: const Text('Full schedule view coming soon!'),
+                            content: const Text(
+                              'Full schedule view coming soon!',
+                            ),
                             behavior: SnackBarBehavior.floating,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
                         );
                       },
@@ -250,14 +217,8 @@ class PsychiatristDashboard extends StatelessWidget {
             SliverToBoxAdapter(
               child: StreamBuilder<QuerySnapshot>(
                 stream: FirebaseFirestore.instance
-                    .collection('users')
-                    .doc(user.uid)
                     .collection('appointments')
-                    .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(
-                      DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day)))
-                    .where('date', isLessThan: Timestamp.fromDate(
-                      DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day + 1)))
-                    .orderBy('date')
+                    .where('psychiatristId', isEqualTo: user.uid)
                     .snapshots(),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
@@ -267,23 +228,33 @@ class PsychiatristDashboard extends StatelessWidget {
                     );
                   }
 
-                  if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                  final docs = snapshot.data?.docs ?? const [];
+                  final todayDocs = _todayNonCancelledAppointments(docs);
+                  if (todayDocs.isEmpty) {
                     return _buildEmptySchedule(context, isDark);
                   }
 
                   return Column(
-                    children: snapshot.data!.docs.asMap().entries.map((entry) {
+                    children: todayDocs.asMap().entries.map((entry) {
                       final index = entry.key;
                       final doc = entry.value;
                       final data = doc.data() as Map<String, dynamic>;
-                      final date = (data['date'] as Timestamp?)?.toDate();
-                      
+                      final date = _appointmentWhenFromData(data);
+                      final statusLabel = _statusLabelFromDoc(data, date);
+
                       return _ScheduleCard(
-                        patientName: data['patientName'] ?? 'Patient',
-                        parentName: data['parentName'] ?? 'N/A',
+                        patientName:
+                            data['parentDisplayName'] ??
+                            data['patientName'] ??
+                            'Parent',
+                        parentName:
+                            (data['notes'] as String?)?.trim().isNotEmpty ==
+                                true
+                            ? data['notes'] as String
+                            : (data['parentName'] as String? ?? 'Consultation'),
                         time: date != null ? _formatTimeRange(date) : 'TBD',
-                        status: _getAppointmentStatus(date),
-                        statusColor: _getStatusColor(_getAppointmentStatus(date)),
+                        status: statusLabel,
+                        statusColor: _getStatusColor(statusLabel),
                         delay: 600 + (index * 100),
                       );
                     }).toList(),
@@ -302,16 +273,20 @@ class PsychiatristDashboard extends StatelessWidget {
                     Text(
                       'Recent Patients',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     TextButton(
                       onPressed: () {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: const Text('All patients view coming soon!'),
+                            content: const Text(
+                              'All patients view coming soon!',
+                            ),
                             behavior: SnackBarBehavior.floating,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
                         );
                       },
@@ -356,13 +331,16 @@ class PsychiatristDashboard extends StatelessWidget {
                         final index = entry.key;
                         final doc = entry.value;
                         final data = doc.data() as Map<String, dynamic>;
-                        final lastVisit = (data['lastVisit'] as Timestamp?)?.toDate();
-                        
+                        final lastVisit = (data['lastVisit'] as Timestamp?)
+                            ?.toDate();
+
                         return _PatientCard(
                           name: data['name'] ?? 'Patient',
                           age: data['age'] ?? 'N/A',
                           diagnosis: data['diagnosis'] ?? 'No diagnosis yet',
-                          lastVisit: lastVisit != null ? _formatLastVisit(lastVisit) : 'N/A',
+                          lastVisit: lastVisit != null
+                              ? _formatLastVisit(lastVisit)
+                              : 'N/A',
                           delay: 1000 + (index * 100),
                         );
                       }),
@@ -388,7 +366,9 @@ class PsychiatristDashboard extends StatelessWidget {
             Icon(
               Iconsax.calendar_1,
               size: 48,
-              color: isDark ? AppColors.darkTextTertiary : AppColors.textTertiary,
+              color: isDark
+                  ? AppColors.darkTextTertiary
+                  : AppColors.textTertiary,
             ),
             const SizedBox(height: 16),
             Text(
@@ -396,7 +376,9 @@ class PsychiatristDashboard extends StatelessWidget {
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 16,
-                color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.textSecondary,
               ),
             ),
             const SizedBox(height: 8),
@@ -405,7 +387,9 @@ class PsychiatristDashboard extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                color: isDark ? AppColors.darkTextTertiary : AppColors.textTertiary,
+                color: isDark
+                    ? AppColors.darkTextTertiary
+                    : AppColors.textTertiary,
               ),
             ),
           ],
@@ -424,7 +408,9 @@ class PsychiatristDashboard extends StatelessWidget {
             Icon(
               Iconsax.people,
               size: 48,
-              color: isDark ? AppColors.darkTextTertiary : AppColors.textTertiary,
+              color: isDark
+                  ? AppColors.darkTextTertiary
+                  : AppColors.textTertiary,
             ),
             const SizedBox(height: 16),
             Text(
@@ -432,7 +418,9 @@ class PsychiatristDashboard extends StatelessWidget {
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 16,
-                color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.textSecondary,
               ),
             ),
             const SizedBox(height: 8),
@@ -441,7 +429,9 @@ class PsychiatristDashboard extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                color: isDark ? AppColors.darkTextTertiary : AppColors.textTertiary,
+                color: isDark
+                    ? AppColors.darkTextTertiary
+                    : AppColors.textTertiary,
               ),
             ),
           ],
@@ -450,13 +440,68 @@ class PsychiatristDashboard extends StatelessWidget {
     );
   }
 
+  DateTime? _appointmentWhenFromData(Map<String, dynamic> data) {
+    final s = data['scheduledAt'] as Timestamp?;
+    final d = data['date'] as Timestamp?;
+    return s?.toDate() ?? d?.toDate();
+  }
+
+  bool _isAppointmentCancelled(Map<String, dynamic> data) {
+    final s = (data['status'] as String?)?.toLowerCase();
+    return s == 'cancelled' || s == 'canceled';
+  }
+
+  bool _isSameCalendarDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  List<QueryDocumentSnapshot> _todayNonCancelledAppointments(
+    List<QueryDocumentSnapshot> docs,
+  ) {
+    final now = DateTime.now();
+    final day = DateTime(now.year, now.month, now.day);
+    final list = docs.where((doc) {
+      final data = doc.data() as Map<String, dynamic>;
+      if (_isAppointmentCancelled(data)) return false;
+      final when = _appointmentWhenFromData(data);
+      return when != null && _isSameCalendarDay(when, day);
+    }).toList();
+    list.sort((a, b) {
+      final wa = _appointmentWhenFromData(a.data() as Map<String, dynamic>);
+      final wb = _appointmentWhenFromData(b.data() as Map<String, dynamic>);
+      return (wa ?? DateTime(1970)).compareTo(wb ?? DateTime(1970));
+    });
+    return list;
+  }
+
+  int _distinctParentCount(List<QueryDocumentSnapshot> docs) {
+    final ids = <String>{};
+    for (final doc in docs) {
+      final data = doc.data() as Map<String, dynamic>;
+      if (_isAppointmentCancelled(data)) continue;
+      final pid = data['parentId'] as String?;
+      if (pid != null && pid.isNotEmpty) ids.add(pid);
+    }
+    return ids.length;
+  }
+
+  String _statusLabelFromDoc(Map<String, dynamic> data, DateTime? when) {
+    final raw = (data['status'] as String?)?.toLowerCase();
+    if (raw == 'cancelled' || raw == 'canceled') return 'Cancelled';
+    if (raw == 'completed') return 'Completed';
+    if (raw == 'confirmed') return 'Confirmed';
+    if (raw == 'pending') return 'Pending';
+    return _getAppointmentStatus(when);
+  }
+
   String _formatTimeRange(DateTime date) {
     final endTime = date.add(const Duration(minutes: 30));
     return '${_formatTime(date)} - ${_formatTime(endTime)}';
   }
 
   String _formatTime(DateTime date) {
-    final hour = date.hour > 12 ? date.hour - 12 : (date.hour == 0 ? 12 : date.hour);
+    final hour = date.hour > 12
+        ? date.hour - 12
+        : (date.hour == 0 ? 12 : date.hour);
     final period = date.hour >= 12 ? 'PM' : 'AM';
     final minute = date.minute.toString().padLeft(2, '0');
     return '$hour:$minute $period';
@@ -466,7 +511,7 @@ class PsychiatristDashboard extends StatelessWidget {
     if (date == null) return 'Pending';
     final now = DateTime.now();
     final endTime = date.add(const Duration(minutes: 30));
-    
+
     if (now.isBefore(date)) return 'Upcoming';
     if (now.isAfter(date) && now.isBefore(endTime)) return 'In Progress';
     return 'Completed';
@@ -480,6 +525,12 @@ class PsychiatristDashboard extends StatelessWidget {
         return AppColors.success;
       case 'completed':
         return AppColors.textTertiary;
+      case 'cancelled':
+        return AppColors.textTertiary;
+      case 'confirmed':
+        return AppColors.success;
+      case 'pending':
+        return AppColors.warning;
       default:
         return AppColors.warning;
     }
@@ -488,7 +539,7 @@ class PsychiatristDashboard extends StatelessWidget {
   String _formatLastVisit(DateTime date) {
     final now = DateTime.now();
     final diff = now.difference(date);
-    
+
     if (diff.inDays == 0) return 'Today';
     if (diff.inDays == 1) return 'Yesterday';
     if (diff.inDays < 7) return '${diff.inDays} days ago';
@@ -595,7 +646,9 @@ class _ScheduleCard extends StatelessWidget {
             SnackBar(
               content: Text('Appointment details for $patientName'),
               behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
           );
         },
@@ -657,10 +710,7 @@ class _ScheduleCard extends StatelessWidget {
               ),
             ),
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 6,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
                 color: statusColor.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(20),
@@ -709,7 +759,9 @@ class _PatientCard extends StatelessWidget {
             SnackBar(
               content: Text('Patient details for $name'),
               behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
           );
         },
@@ -793,7 +845,9 @@ class _PatientCard extends StatelessWidget {
             ),
             Icon(
               Iconsax.arrow_right_3,
-              color: isDark ? AppColors.darkTextTertiary : AppColors.textTertiary,
+              color: isDark
+                  ? AppColors.darkTextTertiary
+                  : AppColors.textTertiary,
             ),
           ],
         ),

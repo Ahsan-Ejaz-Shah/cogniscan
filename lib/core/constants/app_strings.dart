@@ -2,8 +2,9 @@ class AppStrings {
   // App Info
   static const String appName = 'CogniScan';
   static const String appTagline = 'Early Detection, Better Future';
-  static const String appDescription = 'AI-powered app for early dyslexia and dysgraphia detection';
-  
+  static const String appDescription =
+      'AI-powered app for early dyslexia and dysgraphia detection';
+
   // Auth Strings
   static const String login = 'Login';
   static const String register = 'Register';
@@ -21,7 +22,7 @@ class AppStrings {
   static const String alreadyHaveAccount = 'Already have an account? ';
   static const String orContinueWith = 'Or continue with';
   static const String agreeToTerms = 'I agree to the Terms & Conditions';
-  
+
   // Role Strings
   static const String selectRole = 'Select Your Role';
   static const String student = 'Student';
@@ -30,8 +31,9 @@ class AppStrings {
   static const String admin = 'Admin';
   static const String studentDesc = 'Take assessments and track your progress';
   static const String parentDesc = 'Monitor your child\'s learning journey';
-  static const String psychiatristDesc = 'Manage patients and provide consultations';
-  
+  static const String psychiatristDesc =
+      'Manage patients and provide consultations';
+
   // Dashboard Strings
   static const String dashboard = 'Dashboard';
   static const String welcome = 'Welcome';
@@ -39,7 +41,7 @@ class AppStrings {
   static const String recentActivity = 'Recent Activity';
   static const String upcomingAppointments = 'Upcoming Appointments';
   static const String quickActions = 'Quick Actions';
-  
+
   // Diagnostic Strings
   static const String startTest = 'Start Test';
   static const String takeTest = 'Take Test';
@@ -56,7 +58,7 @@ class AppStrings {
   static const String mildDifficulty = 'Mild Difficulty';
   static const String moderateDifficulty = 'Moderate Difficulty';
   static const String severeDifficulty = 'Severe Difficulty';
-  
+
   // Exercise Strings
   static const String exercises = 'Exercises';
   static const String recommendedExercises = 'Recommended Exercises';
@@ -68,7 +70,7 @@ class AppStrings {
   static const String easy = 'Easy';
   static const String medium = 'Medium';
   static const String hard = 'Hard';
-  
+
   // Progress Strings
   static const String progress = 'Progress';
   static const String progressTracking = 'Progress Tracking';
@@ -77,7 +79,7 @@ class AppStrings {
   static const String overallProgress = 'Overall Progress';
   static const String analytics = 'Analytics';
   static const String improvements = 'Improvements';
-  
+
   // Appointment Strings
   static const String appointments = 'Appointments';
   static const String bookAppointment = 'Book Appointment';
@@ -88,7 +90,7 @@ class AppStrings {
   static const String selectTime = 'Select Time';
   static const String confirmBooking = 'Confirm Booking';
   static const String appointmentNotes = 'Appointment Notes';
-  
+
   // Profile Strings
   static const String profile = 'Profile';
   static const String editProfile = 'Edit Profile';
@@ -97,14 +99,14 @@ class AppStrings {
   static const String privacy = 'Privacy';
   static const String help = 'Help & Support';
   static const String about = 'About';
-  
+
   // Child Linking
   static const String linkChild = 'Link Child';
   static const String linkedChildren = 'Linked Children';
   static const String addChild = 'Add Child';
   static const String childCode = 'Child Code';
   static const String enterChildCode = 'Enter Child Code';
-  
+
   // Common Strings
   static const String save = 'Save';
   static const String cancel = 'Cancel';
@@ -125,23 +127,26 @@ class AppStrings {
   static const String skip = 'Skip';
   static const String getStarted = 'Get Started';
   static const String continueText = 'Continue';
-  
+
   // Error Messages
   static const String errorOccurred = 'An error occurred';
-  static const String networkError = 'Network error. Please check your connection.';
+  static const String networkError =
+      'Network error. Please check your connection.';
   static const String invalidEmail = 'Please enter a valid email';
-  static const String invalidPassword = 'Password must be at least 6 characters';
+  static const String invalidPassword =
+      'Password must be at least 6 characters';
   static const String passwordMismatch = 'Passwords do not match';
   static const String requiredField = 'This field is required';
   static const String loginFailed = 'Login failed. Please try again.';
-  static const String registrationFailed = 'Registration failed. Please try again.';
-  
+  static const String registrationFailed =
+      'Registration failed. Please try again.';
+
   // Success Messages
   static const String loginSuccess = 'Login successful!';
   static const String registrationSuccess =
       'Registration successful! Check your email to verify your account.';
   static const String psychiatristRegistrationSuccess =
-      'Registration successful! Verify your email, then wait for admin approval.';
+      'Registration successful! Check your email to verify your account.';
   static const String profileUpdated = 'Profile updated successfully!';
   static const String testCompleted = 'Test completed successfully!';
   static const String appointmentBooked = 'Appointment booked successfully!';
@@ -158,5 +163,3 @@ class AppStrings {
   static const String verifyEmailResent = 'Verification email sent.';
   static const String signOutToSwitchAccount = 'Use a different account';
 }
-
-
